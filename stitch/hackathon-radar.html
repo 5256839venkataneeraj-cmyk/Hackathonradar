@@ -1,0 +1,859 @@
+<!DOCTYPE html><html lang="en" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hackathon Radar</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="c3dec1e9aa422a29===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15803D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'heading': '#14532D',
+        'accent': '#86EFAC',
+        'on-accent': '#14532D',
+        'surface': '#FFFFFF',
+        'on-surface': '#1F2937',
+        'on-surface-muted': '#4B5563',
+        'surface-mint': '#F0FDF4',
+        'on-surface-mint': '#14532D',
+        'surface-mint-deep': '#DCFCE7',
+        'border-mint': '#DCFCE7',
+        'border-strong': '#86EFAC',
+        'warning': '#904D00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE3',
+        'on-warning-container': '#6E3900',
+        'error': '#BF0715',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#93000B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="min-h-screen bg-surface text-on-surface font-body antialiased">
+
+  <!-- 1. Sticky Navbar -->
+  <header class="sticky top-0 z-40 bg-surface border-b border-border-mint">
+    <div class="max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl h-16 flex items-center justify-between gap-gutter-md">
+      <a href="#top" class="flex items-center gap-gutter-sm text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+        <span class="w-8 h-8 rounded bg-surface-mint border border-border-strong flex items-center justify-center text-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">radar</span>
+        </span>
+        <span class="font-headline text-headline-sm text-heading">Hackathon Radar</span>
+      </a>
+
+      <nav aria-label="Primary navigation" class="hidden sm:flex items-center gap-gutter-lg">
+        <a href="#search" class="font-body text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change">Search</a>
+        <a href="#results" class="font-body text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change">Results</a>
+        <a href="#export" class="font-body text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change">Export</a>
+      </nav>
+
+      <button id="mobile-menu-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle navigation menu" aria-expanded="false" class="sm:hidden inline-flex items-center justify-center w-10 h-10 rounded bg-surface border border-border-mint text-heading hover:bg-surface-mint transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu</span>
+      </button>
+    </div>
+
+    <div id="mobile-menu" hidden class="sm:hidden border-t border-border-mint bg-surface px-gutter-lg py-gutter-md">
+      <nav aria-label="Mobile navigation" class="flex flex-col gap-gutter-sm">
+        <a href="#search" class="font-body text-label-lg text-on-surface hover:text-primary py-1">Search</a>
+        <a href="#results" class="font-body text-label-lg text-on-surface hover:text-primary py-1">Results</a>
+        <a href="#export" class="font-body text-label-lg text-on-surface hover:text-primary py-1">Export</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- 2. Full-Height Hero -->
+    <section class="min-h-screen flex items-center bg-surface border-b border-border-mint py-gutter-xl lg:py-section">
+      <div class="max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl w-full grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl items-center">
+        <div class="flex flex-col items-start gap-gutter-lg">
+          <h1 class="font-headline text-display-lg-mobile lg:text-display-lg text-heading text-balance">
+            Find hackathons you can actually join
+          </h1>
+          <p class="font-body text-body-lg text-on-surface max-w-prose text-pretty">
+            Scan student-eligible hackathons and tech events across selected sources with clear eligibility checks.
+          </p>
+          <a href="#search" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 shadow-sm">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">radar</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Start scan</span>
+          </a>
+        </div>
+
+        <div class="w-full">
+          <div aria-label="3D canvas" class="w-full min-h-[360px] lg:min-h-[460px] rounded-xl bg-surface-mint border border-border-mint shadow-sm flex items-center justify-center p-gutter-xl">
+            <span class="font-headline text-title-md text-on-surface-muted">3D canvas</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Search Form -->
+    <section id="search" class="py-section bg-surface border-b border-border-mint">
+      <div class="max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-lg text-heading">Search parameters</h2>
+          <p class="font-body text-body-md text-on-surface-muted">Configure your student profile, time window, and event sources before scanning.</p>
+        </div>
+
+        <form class="rounded-lg bg-surface-mint border border-border-mint p-gutter-lg lg:p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+          <!-- Row 1: Time window, Institution, Year of study, Team size, Region -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-heading">Time window (days)</span>
+              <input type="number" min="1" value="60" class="w-full px-3.5 py-2 rounded bg-surface border border-border-mint text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-accent focus:outline-none transition-colors duration-state-change">
+            </label>
+
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-heading">Institution</span>
+              <input type="text" value="VIT" placeholder="Institution" class="w-full px-3.5 py-2 rounded bg-surface border border-border-mint text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-accent focus:outline-none transition-colors duration-state-change">
+            </label>
+
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-heading">Year of study</span>
+              <select class="w-full px-3.5 py-2 rounded bg-surface border border-border-mint text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-accent focus:outline-none transition-colors duration-state-change">
+                <option>Not stated</option>
+                <option>1st year</option>
+                <option>2nd year</option>
+                <option>3rd year</option>
+                <option>4th year</option>
+                <option>Postgraduate</option>
+              </select>
+            </label>
+
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-heading">Team size</span>
+              <input type="number" min="1" placeholder="Team size" class="w-full px-3.5 py-2 rounded bg-surface border border-border-mint text-body-md text-on-surface tabular-nums placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-accent focus:outline-none transition-colors duration-state-change">
+            </label>
+
+            <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs md:col-span-2">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-heading">Region (optional)</span>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined text-body-lg text-on-surface-muted absolute left-3 pointer-events-none" aria-hidden="true">location_on</span>
+                <input type="text" placeholder="City, state, or country" class="w-full pl-10 pr-3.5 py-2 rounded bg-surface border border-border-mint text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-accent focus:outline-none transition-colors duration-state-change">
+              </div>
+            </label>
+          </div>
+
+          <!-- Row 2: Mode -->
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="font-body text-label-md text-heading">Mode</span>
+            <div role="radiogroup" aria-label="Event mode" class="flex flex-wrap items-center gap-gutter-sm">
+              <button type="button" data-mode-option="Any" aria-checked="true" role="radio" class="mode-btn px-4 py-1.5 rounded-full bg-primary text-on-primary border border-primary font-body text-label-md transition-colors duration-state-change">Any</button>
+              <button type="button" data-mode-option="Online" aria-checked="false" role="radio" class="mode-btn px-4 py-1.5 rounded-full bg-surface text-on-surface border border-border-mint hover:border-border-strong font-body text-label-md transition-colors duration-state-change">Online</button>
+              <button type="button" data-mode-option="Hybrid" aria-checked="false" role="radio" class="mode-btn px-4 py-1.5 rounded-full bg-surface text-on-surface border border-border-mint hover:border-border-strong font-body text-label-md transition-colors duration-state-change">Hybrid</button>
+              <button type="button" data-mode-option="On-site" aria-checked="false" role="radio" class="mode-btn px-4 py-1.5 rounded-full bg-surface text-on-surface border border-border-mint hover:border-border-strong font-body text-label-md transition-colors duration-state-change">On-site</button>
+            </div>
+          </div>
+
+          <!-- Row 3: Interest Chips -->
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="font-body text-label-md text-heading">Interests</span>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="true" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-primary text-on-primary border border-primary transition-colors duration-state-change">
+                <span data-design-text-token="label-md" class="font-body text-label-md">AI/ML</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:border-border-strong transition-colors duration-state-change">
+                <span data-design-text-token="label-md" class="font-body text-label-md">Web</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:border-border-strong transition-colors duration-state-change">
+                <span data-design-text-token="label-md" class="font-body text-label-md">Web3</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:border-border-strong transition-colors duration-state-change">
+                <span data-design-text-token="label-md" class="font-body text-label-md">Security</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:border-border-strong transition-colors duration-state-change">
+                <span data-design-text-token="label-md" class="font-body text-label-md">Design</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:border-border-strong transition-colors duration-state-change">
+                <span data-design-text-token="label-md" class="font-body text-label-md">Data</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:border-border-strong transition-colors duration-state-change">
+                <span data-design-text-token="label-md" class="font-body text-label-md">IoT</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:border-border-strong transition-colors duration-state-change">
+                <span data-design-text-token="label-md" class="font-body text-label-md">Open source</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Row 4: Source Checkboxes & Scan now button -->
+          <div class="pt-gutter-md border-t border-border-mint flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-lg">
+            <fieldset class="flex flex-col gap-gutter-sm">
+              <legend class="font-body text-label-md text-heading mb-1">Sources</legend>
+              <div class="flex flex-wrap items-center gap-gutter-md">
+                <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                  <input type="checkbox" checked class="rounded border-border-strong text-primary focus:ring-primary">
+                  <span class="font-body text-body-md text-on-surface">Source 1</span>
+                </label>
+                <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                  <input type="checkbox" checked class="rounded border-border-strong text-primary focus:ring-primary">
+                  <span class="font-body text-body-md text-on-surface">Source 2</span>
+                </label>
+                <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                  <input type="checkbox" checked class="rounded border-border-strong text-primary focus:ring-primary">
+                  <span class="font-body text-body-md text-on-surface">Source 3</span>
+                </label>
+                <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                  <input type="checkbox" checked class="rounded border-border-strong text-primary focus:ring-primary">
+                  <span class="font-body text-body-md text-on-surface">Source 4</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-6 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 shadow-sm shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+              <span data-design-text-token="label-lg" class="font-body text-label-lg">Scan now</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 4. Scan Progress -->
+    <section class="py-section bg-surface border-b border-border-mint">
+      <div class="max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-lg text-heading">Scan progress</h2>
+          <p class="font-body text-body-md text-on-surface-muted">Live status for each selected source during a scan.</p>
+        </div>
+
+        <div class="rounded-lg bg-surface border border-border-mint divide-y divide-border-mint shadow-sm overflow-hidden">
+          <!-- Waiting -->
+          <div class="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+            <span class="font-body text-label-lg text-heading">Source 1</span>
+            <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-mint text-on-surface-muted border border-border-mint">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">schedule</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm">Waiting</span>
+            </span>
+          </div>
+
+          <!-- Scanning -->
+          <div class="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md bg-surface-mint">
+            <span class="font-body text-label-lg text-heading">Source 2</span>
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent text-on-accent">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">sync</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm">Scanning</span>
+            </span>
+          </div>
+
+          <!-- Done -->
+          <div class="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+            <span class="font-body text-label-lg text-heading">Source 3</span>
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-mint border border-border-strong text-heading">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm">Done</span>
+            </span>
+          </div>
+
+          <!-- Failed -->
+          <div class="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-label-lg text-heading">Source 4</span>
+              <span class="font-body text-body-sm text-on-error-container">Reason: Failure reason placeholder</span>
+            </div>
+            <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-error-container text-on-error-container">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">error</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm">Failed</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Results & Export -->
+    <section id="results" class="py-section bg-surface border-b border-border-mint">
+      <div class="max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-xl">
+
+        <!-- Results Header + Export Toolbar -->
+        <div id="export" class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md pb-gutter-md border-b border-border-mint">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-lg text-heading">Results</h2>
+            <div class="flex flex-wrap items-center gap-gutter-md text-body-sm text-on-surface-muted tabular-nums">
+              <span>Total count: —</span>
+              <span>Retrieved at: Timestamp</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-surface-mint text-heading border border-border-mint hover:border-border-strong hover:bg-surface-mint-deep transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">download</span>
+              <span data-design-text-token="label-lg" class="font-body text-label-lg">Export CSV</span>
+            </button>
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-surface-mint text-heading border border-border-mint hover:border-border-strong hover:bg-surface-mint-deep transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">data_object</span>
+              <span data-design-text-token="label-lg" class="font-body text-label-lg">JSON</span>
+            </button>
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-surface-mint text-heading border border-border-mint hover:border-border-strong hover:bg-surface-mint-deep transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">calendar_month</span>
+              <span data-design-text-token="label-lg" class="font-body text-label-lg">Calendar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Event Cards Grid (2 columns desktop, 1 column mobile) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+
+          <!-- Card 1: Eligible + Open + Link Verified -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-lg bg-surface border border-border-mint p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-start justify-between gap-gutter-sm">
+                <div>
+                  <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-heading">Event name</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Organiser · Type</p>
+                </div>
+                <div class="flex flex-wrap items-center justify-end gap-gutter-xs">
+                  <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-mint border border-border-strong text-heading">
+                    <span class="material-symbols-outlined text-label-sm" aria-hidden="true">check_circle</span>
+                    <span data-design-text-token="label-sm" class="font-body text-label-sm">Eligible</span>
+                  </span>
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-mint text-heading border border-border-mint font-body text-label-sm">Open</span>
+                </div>
+              </header>
+
+              <!-- Metadata Grid -->
+              <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-gutter-md gap-y-gutter-sm text-body-sm">
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Dates</dt>
+                  <dd class="text-on-surface font-medium">Dates</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Registration deadline</dt>
+                  <dd class="text-on-surface font-medium">Registration deadline</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Days left</dt>
+                  <dd class="text-on-surface font-medium tabular-nums">Days left</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Mode</dt>
+                  <dd class="text-on-surface font-medium">Mode</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Venue</dt>
+                  <dd class="text-on-surface font-medium">Venue</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Fee</dt>
+                  <dd class="text-on-surface font-medium">Fee</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Prize pool</dt>
+                  <dd class="text-on-surface font-medium">Prize pool</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Team size</dt>
+                  <dd class="text-on-surface font-medium">Team size</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Link verified</dt>
+                  <dd class="inline-flex items-center gap-1 text-heading font-medium">
+                    <span class="material-symbols-outlined text-label-md text-primary" aria-hidden="true">verified</span>
+                    <span>Verified</span>
+                  </dd>
+                </div>
+              </dl>
+
+              <!-- Eligibility Reason & Original Wording -->
+              <div class="rounded-md bg-surface-mint border border-border-mint p-gutter-md flex flex-col gap-gutter-xs text-body-sm">
+                <p class="text-heading font-medium">Reason: <span class="font-normal text-on-surface">Eligibility reason placeholder</span></p>
+                <p class="text-on-surface-muted">Original wording: <span>&#34;Original eligibility wording&#34;</span></p>
+              </div>
+
+              <!-- Match score, Why this rank, Source links -->
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm text-body-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="font-body text-label-md text-heading tabular-nums">Match score: —</span>
+                  <button type="button" class="why-rank-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-mint border border-border-mint text-heading text-label-sm hover:border-border-strong transition-colors duration-state-change">
+                    <span>Why this rank</span>
+                  </button>
+                </div>
+                <a href="#results" class="inline-flex items-center gap-1 text-primary hover:underline text-label-md">
+                  <span class="material-symbols-outlined text-label-md" aria-hidden="true">link</span>
+                  <span>Source links</span>
+                </a>
+              </div>
+              <div class="why-rank-panel hidden rounded bg-surface-mint border border-border-mint px-gutter-md py-gutter-sm text-body-sm text-on-surface">
+                Rank explanation placeholder
+              </div>
+            </div>
+
+            <footer class="pt-gutter-sm border-t border-border-mint flex items-center justify-end">
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-body text-label-lg">Open registration page</span>
+                <span class="material-symbols-outlined text-label-lg" aria-hidden="true">open_in_new</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- Card 2: Likely eligible (Amber) + Unverified (Amber) + Not stated fields -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-lg bg-surface border border-border-mint p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-start justify-between gap-gutter-sm">
+                <div>
+                  <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-heading">Event name</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Organiser · Type</p>
+                </div>
+                <div class="flex flex-wrap items-center justify-end gap-gutter-xs">
+                  <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container">
+                    <span class="material-symbols-outlined text-label-sm" aria-hidden="true">warning</span>
+                    <span data-design-text-token="label-sm" class="font-body text-label-sm">Likely eligible</span>
+                  </span>
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-body text-label-sm">Unverified</span>
+                </div>
+              </header>
+
+              <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-gutter-md gap-y-gutter-sm text-body-sm">
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Dates</dt>
+                  <dd class="text-on-surface font-medium">Dates</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Registration deadline</dt>
+                  <dd class="text-on-surface font-medium">Not stated</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Days left</dt>
+                  <dd class="text-on-surface font-medium tabular-nums">Not stated</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Mode</dt>
+                  <dd class="text-on-surface font-medium">Mode</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Venue</dt>
+                  <dd class="text-on-surface font-medium">Not stated</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Fee</dt>
+                  <dd class="text-on-surface font-medium">Not stated</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Prize pool</dt>
+                  <dd class="text-on-surface font-medium">Not stated</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Team size</dt>
+                  <dd class="text-on-surface font-medium">Team size</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Link verified</dt>
+                  <dd class="inline-flex items-center gap-1 text-on-warning-container font-medium">
+                    <span class="material-symbols-outlined text-label-md" aria-hidden="true">help</span>
+                    <span>Unverified</span>
+                  </dd>
+                </div>
+              </dl>
+
+              <div class="rounded-md bg-surface-mint border border-border-mint p-gutter-md flex flex-col gap-gutter-xs text-body-sm">
+                <p class="text-heading font-medium">Reason: <span class="font-normal text-on-surface">Eligibility reason placeholder</span></p>
+                <p class="text-on-surface-muted">Original wording: <span>&#34;Original eligibility wording&#34;</span></p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm text-body-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="font-body text-label-md text-heading tabular-nums">Match score: —</span>
+                  <button type="button" class="why-rank-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-mint border border-border-mint text-heading text-label-sm hover:border-border-strong transition-colors duration-state-change">
+                    <span>Why this rank</span>
+                  </button>
+                </div>
+                <a href="#results" class="inline-flex items-center gap-1 text-primary hover:underline text-label-md">
+                  <span class="material-symbols-outlined text-label-md" aria-hidden="true">link</span>
+                  <span>Source links</span>
+                </a>
+              </div>
+              <div class="why-rank-panel hidden rounded bg-surface-mint border border-border-mint px-gutter-md py-gutter-sm text-body-sm text-on-surface">
+                Rank explanation placeholder
+              </div>
+            </div>
+
+            <footer class="pt-gutter-sm border-t border-border-mint flex items-center justify-end">
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-body text-label-lg">Open registration page</span>
+                <span class="material-symbols-outlined text-label-lg" aria-hidden="true">open_in_new</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- Card 3: Not eligible (Red) + Closed (Red) -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-lg bg-surface border border-border-mint p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-start justify-between gap-gutter-sm">
+                <div>
+                  <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-heading">Event name</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Organiser · Type</p>
+                </div>
+                <div class="flex flex-wrap items-center justify-end gap-gutter-xs">
+                  <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container">
+                    <span class="material-symbols-outlined text-label-sm" aria-hidden="true">cancel</span>
+                    <span data-design-text-token="label-sm" class="font-body text-label-sm">Not eligible</span>
+                  </span>
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-body text-label-sm">Closed</span>
+                </div>
+              </header>
+
+              <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-gutter-md gap-y-gutter-sm text-body-sm">
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Dates</dt>
+                  <dd class="text-on-surface font-medium">Dates</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Registration deadline</dt>
+                  <dd class="text-on-surface font-medium">Registration deadline</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Days left</dt>
+                  <dd class="text-on-surface font-medium tabular-nums">Days left</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Mode</dt>
+                  <dd class="text-on-surface font-medium">Mode</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Venue</dt>
+                  <dd class="text-on-surface font-medium">Venue</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Fee</dt>
+                  <dd class="text-on-surface font-medium">Fee</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Prize pool</dt>
+                  <dd class="text-on-surface font-medium">Not stated</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Team size</dt>
+                  <dd class="text-on-surface font-medium">Not stated</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Link verified</dt>
+                  <dd class="inline-flex items-center gap-1 text-heading font-medium">
+                    <span class="material-symbols-outlined text-label-md text-primary" aria-hidden="true">verified</span>
+                    <span>Verified</span>
+                  </dd>
+                </div>
+              </dl>
+
+              <div class="rounded-md bg-surface-mint border border-border-mint p-gutter-md flex flex-col gap-gutter-xs text-body-sm">
+                <p class="text-heading font-medium">Reason: <span class="font-normal text-on-surface">Eligibility reason placeholder</span></p>
+                <p class="text-on-surface-muted">Original wording: <span>&#34;Original eligibility wording&#34;</span></p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm text-body-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="font-body text-label-md text-heading tabular-nums">Match score: —</span>
+                  <button type="button" class="why-rank-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-mint border border-border-mint text-heading text-label-sm hover:border-border-strong transition-colors duration-state-change">
+                    <span>Why this rank</span>
+                  </button>
+                </div>
+                <a href="#results" class="inline-flex items-center gap-1 text-primary hover:underline text-label-md">
+                  <span class="material-symbols-outlined text-label-md" aria-hidden="true">link</span>
+                  <span>Source links</span>
+                </a>
+              </div>
+              <div class="why-rank-panel hidden rounded bg-surface-mint border border-border-mint px-gutter-md py-gutter-sm text-body-sm text-on-surface">
+                Rank explanation placeholder
+              </div>
+            </div>
+
+            <footer class="pt-gutter-sm border-t border-border-mint flex items-center justify-end">
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-body text-label-lg">Open registration page</span>
+                <span class="material-symbols-outlined text-label-lg" aria-hidden="true">open_in_new</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- Card 4: Unclear (Amber) + Cancelled (Red) -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-lg bg-surface border border-border-mint p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-md">
+              <header class="flex items-start justify-between gap-gutter-sm">
+                <div>
+                  <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-heading">Event name</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Organiser · Type</p>
+                </div>
+                <div class="flex flex-wrap items-center justify-end gap-gutter-xs">
+                  <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container">
+                    <span class="material-symbols-outlined text-label-sm" aria-hidden="true">help</span>
+                    <span data-design-text-token="label-sm" class="font-body text-label-sm">Unclear</span>
+                  </span>
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-body text-label-sm">Cancelled</span>
+                </div>
+              </header>
+
+              <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-gutter-md gap-y-gutter-sm text-body-sm">
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Dates</dt>
+                  <dd class="text-on-surface font-medium">Not stated</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Registration deadline</dt>
+                  <dd class="text-on-surface font-medium">Not stated</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Days left</dt>
+                  <dd class="text-on-surface font-medium tabular-nums">Not stated</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Mode</dt>
+                  <dd class="text-on-surface font-medium">Mode</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Venue</dt>
+                  <dd class="text-on-surface font-medium">Not stated</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Fee</dt>
+                  <dd class="text-on-surface font-medium">Not stated</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Prize pool</dt>
+                  <dd class="text-on-surface font-medium">Not stated</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Team size</dt>
+                  <dd class="text-on-surface font-medium">Not stated</dd>
+                </div>
+                <div>
+                  <dt class="text-on-surface-muted text-label-sm">Link verified</dt>
+                  <dd class="inline-flex items-center gap-1 text-on-warning-container font-medium">
+                    <span class="material-symbols-outlined text-label-md" aria-hidden="true">help</span>
+                    <span>Unverified</span>
+                  </dd>
+                </div>
+              </dl>
+
+              <div class="rounded-md bg-surface-mint border border-border-mint p-gutter-md flex flex-col gap-gutter-xs text-body-sm">
+                <p class="text-heading font-medium">Reason: <span class="font-normal text-on-surface">Not stated</span></p>
+                <p class="text-on-surface-muted">Original wording: <span>&#34;Not stated&#34;</span></p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm text-body-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="font-body text-label-md text-heading tabular-nums">Match score: —</span>
+                  <button type="button" class="why-rank-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-mint border border-border-mint text-heading text-label-sm hover:border-border-strong transition-colors duration-state-change">
+                    <span>Why this rank</span>
+                  </button>
+                </div>
+                <a href="#results" class="inline-flex items-center gap-1 text-primary hover:underline text-label-md">
+                  <span class="material-symbols-outlined text-label-md" aria-hidden="true">link</span>
+                  <span>Source links</span>
+                </a>
+              </div>
+              <div class="why-rank-panel hidden rounded bg-surface-mint border border-border-mint px-gutter-md py-gutter-sm text-body-sm text-on-surface">
+                Rank explanation placeholder
+              </div>
+            </div>
+
+            <footer class="pt-gutter-sm border-t border-border-mint flex items-center justify-end">
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-body text-label-lg">Open registration page</span>
+                <span class="material-symbols-outlined text-label-lg" aria-hidden="true">open_in_new</span>
+              </button>
+            </footer>
+          </article>
+
+        </div>
+
+        <!-- Two Empty States -->
+        <div class="flex flex-col gap-gutter-md pt-gutter-lg border-t border-border-mint">
+          <h3 class="font-headline text-headline-md text-heading">Empty states</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+            <!-- Empty State 1: Before the first scan -->
+            <div class="rounded-lg bg-surface-mint border border-border-mint p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+              <span class="w-12 h-12 rounded-full bg-surface border border-border-strong flex items-center justify-center text-primary">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">radar</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h4 class="font-headline text-headline-sm text-heading">Ready to scan</h4>
+                <p class="font-body text-body-md text-on-surface-muted max-w-prose">
+                  Set your time window, interests, and institution above, then select Scan now to check matching events.
+                </p>
+              </div>
+            </div>
+
+            <!-- Empty State 2: No events found -->
+            <div class="rounded-lg bg-surface-mint border border-border-mint p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+              <span class="w-12 h-12 rounded-full bg-warning-container flex items-center justify-center text-on-warning-container">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">search_off</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h4 class="font-headline text-headline-sm text-heading">No events found</h4>
+                <p class="font-body text-body-md text-on-surface-muted max-w-prose">
+                  No events matched your current filters or time window. Try widening the day range, clearing region, or enabling additional sources.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 6. Failed Sources List -->
+    <section class="py-section bg-surface border-b border-border-mint">
+      <div class="max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-lg text-heading">Failed sources</h2>
+          <p class="font-body text-body-md text-on-surface-muted">Sources that could not be read during the scan and the reported reason.</p>
+        </div>
+
+        <ul class="rounded-lg bg-surface border border-border-mint divide-y divide-border-mint shadow-sm overflow-hidden">
+          <li class="px-gutter-lg py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-on-error-container text-title-md" aria-hidden="true">error</span>
+              <span class="font-body text-label-lg text-heading">Source name</span>
+            </div>
+            <span class="font-body text-body-sm text-on-error-container">Reason: Failure reason placeholder</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 7. Footer -->
+  <footer class="bg-surface-mint py-gutter-xl">
+    <div class="max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl flex flex-col sm:flex-row items-center justify-between gap-gutter-md text-center sm:text-left">
+      <p class="font-body text-body-sm text-on-surface">
+        Powered by TinyFish. Read-only: this tool never registers or logs in for you.
+      </p>
+      <span class="font-headline text-label-md text-heading">Hackathon Radar</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var menuBtn = document.getElementById('mobile-menu-btn');
+      var mobileMenu = document.getElementById('mobile-menu');
+      if (menuBtn && mobileMenu) {
+        menuBtn.addEventListener('click', function () {
+          var isHidden = mobileMenu.hasAttribute('hidden');
+          if (isHidden) {
+            mobileMenu.removeAttribute('hidden');
+            menuBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            mobileMenu.setAttribute('hidden', '');
+            menuBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      document.querySelectorAll('.interest-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var pressed = chip.getAttribute('aria-pressed') === 'true';
+          chip.setAttribute('aria-pressed', pressed ? 'false' : 'true');
+          if (pressed) {
+            chip.classList.remove('bg-primary', 'text-on-primary', 'border-primary');
+            chip.classList.add('bg-surface', 'text-on-surface', 'border-border-mint');
+          } else {
+            chip.classList.remove('bg-surface', 'text-on-surface', 'border-border-mint');
+            chip.classList.add('bg-primary', 'text-on-primary', 'border-primary');
+          }
+        });
+      });
+
+      var modeBtns = document.querySelectorAll('.mode-btn');
+      modeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          modeBtns.forEach(function (other) {
+            other.setAttribute('aria-checked', 'false');
+            other.classList.remove('bg-primary', 'text-on-primary', 'border-primary');
+            other.classList.add('bg-surface', 'text-on-surface', 'border-border-mint');
+          });
+          btn.setAttribute('aria-checked', 'true');
+          btn.classList.remove('bg-surface', 'text-on-surface', 'border-border-mint');
+          btn.classList.add('bg-primary', 'text-on-primary', 'border-primary');
+        });
+      });
+
+      document.querySelectorAll('.why-rank-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var card = btn.closest('article');
+          if (!card) return;
+          var panel = card.querySelector('.why-rank-panel');
+          if (panel) {
+            panel.classList.toggle('hidden');
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

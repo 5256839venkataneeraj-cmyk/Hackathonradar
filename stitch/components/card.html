@@ -1,0 +1,42 @@
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- COMPONENT: card-elevated -->
+      <article
+        data-component-id="card-elevated"
+        data-component-type="card"
+        data-component-variant="elevated"
+        class="rounded-lg bg-surface-mint border border-border-mint p-gutter-lg shadow-sm flex flex-col gap-gutter-md"
+      >
+        <header>
+          <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-heading">Section container</h3>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Mint surface with subtle border</p>
+        </header>
+        <div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Used for grouped panels such as the search form and empty state notices.</p>
+        </div>
+      </article>
+
+      <!-- COMPONENT: card-action -->
+      <article
+        data-component-id="card-action"
+        data-component-type="card"
+        data-component-variant="action"
+        class="rounded-lg bg-surface border border-border-mint p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md"
+      >
+        <header class="flex items-start justify-between gap-gutter-sm">
+          <div>
+            <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-heading">Event name</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Organiser · Type</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-surface-mint border border-border-strong text-heading font-body text-label-sm">Eligible</span>
+        </header>
+        <div class="text-body-sm text-on-surface">
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Structured event metadata and eligibility reasoning.</p>
+        </div>
+        <footer class="pt-gutter-sm border-t border-border-mint flex items-center justify-between gap-gutter-sm">
+          <span data-design-text-token="label-md" class="font-body text-label-md text-heading">Match score</span>
+          <button type="button" class="px-4 py-2 rounded bg-primary text-on-primary font-body text-label-lg hover:bg-primary-hover transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Open registration page</span>
+          </button>
+        </footer>
+      </article>
+    </div>

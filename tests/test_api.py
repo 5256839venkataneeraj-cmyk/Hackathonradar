@@ -15,6 +15,10 @@ def test_health_and_404_when_no_results(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(api_module, "_output_dir", lambda: tmp_path)
     client = TestClient(api_module.app)
 
+    home = client.get("/")
+    assert home.status_code == 200
+    assert "Hackathon Radar" in home.text
+
     resp = client.get("/health")
     assert resp.status_code == 200
     assert resp.json() == {"status": "ok"}

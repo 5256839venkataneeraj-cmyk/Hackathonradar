@@ -49,6 +49,15 @@ app.add_middleware(
 )
 
 
+@app.get("/")
+def serve_frontend() -> FileResponse:
+    """Serve the Stitch-designed Hackathon Radar frontend UI."""
+    index_path = BASE_DIR / "frontend" / "index.html"
+    if not index_path.exists():
+        raise HTTPException(status_code=404, detail="Frontend index.html not found.")
+    return FileResponse(path=index_path, media_type="text/html; charset=utf-8")
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     """Liveness check."""

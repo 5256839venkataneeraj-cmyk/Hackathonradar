@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hackathon Radar</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15803D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'heading': '#14532D',
+        'accent': '#86EFAC',
+        'on-accent': '#14532D',
+        'surface': '#FFFFFF',
+        'on-surface': '#1F2937',
+        'on-surface-muted': '#4B5563',
+        'surface-mint': '#F0FDF4',
+        'on-surface-mint': '#14532D',
+        'surface-mint-deep': '#DCFCE7',
+        'border-mint': '#DCFCE7',
+        'border-strong': '#86EFAC',
+        'warning': '#904D00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE3',
+        'on-warning-container': '#6E3900',
+        'error': '#BF0715',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#93000B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      boxShadow: {
+        'sm': '0 4px 20px -2px rgba(20, 83, 45, 0.06)',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes radar-sweep {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .radar-sweep {
+      transform-origin: 180px 180px;
+      animation: radar-sweep 6s linear infinite;
+    }
+    .radar-sweep-fast {
+      animation-duration: 2s;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-surface text-on-surface font-body antialiased">
+
+  <!-- 1. Sticky Navbar -->
+  <header class="sticky top-0 z-40 bg-surface border-b border-border-mint">
+    <div class="max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl h-16 flex items-center justify-between gap-gutter-md">
+      <a href="#top" class="flex items-center gap-gutter-sm text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+        <span class="w-8 h-8 rounded bg-surface-mint border border-border-strong flex items-center justify-center text-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">radar</span>
+        </span>
+        <span class="font-headline text-headline-sm text-heading">Hackathon Radar</span>
+      </a>
+
+      <nav aria-label="Primary navigation" class="hidden sm:flex items-center gap-gutter-lg">
+        <a href="#search" class="font-body text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change ease-state-change">Search</a>
+        <a href="#results" class="font-body text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change ease-state-change">Results</a>
+        <a href="#export" class="font-body text-label-lg text-on-surface hover:text-primary transition-colors duration-state-change ease-state-change">Export</a>
+      </nav>
+
+      <button id="mobile-menu-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle navigation menu" aria-expanded="false" class="sm:hidden inline-flex items-center justify-center w-10 h-10 rounded bg-surface border border-border-mint text-heading hover:bg-surface-mint transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu</span>
+      </button>
+    </div>
+
+    <div id="mobile-menu" hidden class="sm:hidden border-t border-border-mint bg-surface px-gutter-lg py-gutter-md">
+      <nav aria-label="Mobile navigation" class="flex flex-col gap-gutter-sm">
+        <a href="#search" class="mobile-nav-link font-body text-label-lg text-on-surface hover:text-primary py-1">Search</a>
+        <a href="#results" class="mobile-nav-link font-body text-label-lg text-on-surface hover:text-primary py-1">Results</a>
+        <a href="#export" class="mobile-nav-link font-body text-label-lg text-on-surface hover:text-primary py-1">Export</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- 2. Full-Height Hero -->
+    <section class="min-h-screen flex items-center bg-surface border-b border-border-mint py-gutter-xl lg:py-section">
+      <div class="max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl w-full grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl items-center">
+        <div class="flex flex-col items-start gap-gutter-lg">
+          <h1 class="font-headline text-display-lg-mobile lg:text-display-lg text-heading text-balance">
+            Find hackathons you can actually join
+          </h1>
+          <p class="font-body text-body-lg text-on-surface max-w-prose text-pretty">
+            Scan student-eligible hackathons and tech events across selected sources with clear eligibility checks, live link verification, and IST rankings.
+          </p>
+          <a href="#search" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 shadow-sm">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">radar</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Start scan</span>
+          </a>
+        </div>
+
+        <div class="w-full">
+          <div aria-label="Live radar scanner visual" class="w-full min-h-[360px] lg:min-h-[460px] rounded-xl bg-surface-mint border border-border-mint shadow-sm flex flex-col items-center justify-center p-gutter-xl gap-gutter-md">
+            <svg viewBox="0 0 360 360" class="w-64 h-64 lg:w-72 lg:h-72" aria-hidden="true">
+              <defs>
+                <radialGradient id="sweepGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#15803D" stop-opacity="0.24"/>
+                  <stop offset="100%" stop-color="#86EFAC" stop-opacity="0.05"/>
+                </radialGradient>
+              </defs>
+              <circle cx="180" cy="180" r="150" fill="url(#sweepGrad)" stroke="#86EFAC" stroke-width="1.5"/>
+              <circle cx="180" cy="180" r="110" fill="none" stroke="#DCFCE7" stroke-width="1.5"/>
+              <circle cx="180" cy="180" r="70" fill="none" stroke="#DCFCE7" stroke-width="1.5"/>
+              <circle cx="180" cy="180" r="30" fill="none" stroke="#86EFAC" stroke-width="1.5"/>
+              <line x1="30" y1="180" x2="330" y2="180" stroke="#DCFCE7" stroke-width="1"/>
+              <line x1="180" y1="30" x2="180" y2="330" stroke="#DCFCE7" stroke-width="1"/>
+              <g id="hero-radar-sweep" class="radar-sweep">
+                <path d="M180 180 L180 30 A150 150 0 0 1 286 74 Z" fill="#15803D" fill-opacity="0.16"/>
+                <line x1="180" y1="180" x2="180" y2="30" stroke="#15803D" stroke-width="2"/>
+              </g>
+              <circle cx="180" cy="180" r="5" fill="#15803D"/>
+              <circle cx="240" cy="120" r="5" fill="#15803D"/>
+              <circle cx="115" cy="145" r="4.5" fill="#166534"/>
+              <circle cx="220" cy="245" r="4.5" fill="#15803D"/>
+            </svg>
+            <span id="hero-radar-caption" class="font-headline text-title-md text-heading">Luma · Devfolio · Unstop (IST)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Search Form -->
+    <section id="search" class="py-section bg-surface border-b border-border-mint">
+      <div class="max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-lg text-heading">Search parameters</h2>
+          <p class="font-body text-body-md text-on-surface-muted">Configure your student profile, time window, and event sources before scanning.</p>
+        </div>
+
+        <form id="scan-form" class="rounded-lg bg-surface-mint border border-border-mint p-gutter-lg lg:p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+          <!-- Row 1: Time window, Institution, Year of study, Team size, Region -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-heading">Time window (days)</span>
+              <input id="input-days" type="number" min="1" max="365" value="60" class="w-full px-3.5 py-2 rounded bg-surface border border-border-mint text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-accent focus:outline-none transition-colors duration-state-change ease-state-change">
+            </label>
+
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-heading">Institution</span>
+              <input id="input-institution" type="text" value="VIT" placeholder="Institution" class="w-full px-3.5 py-2 rounded bg-surface border border-border-mint text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-accent focus:outline-none transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Used to check college-specific eligibility rules</span>
+            </label>
+
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-heading">Year of study</span>
+              <select id="input-year" class="w-full px-3.5 py-2 rounded bg-surface border border-border-mint text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-accent focus:outline-none transition-colors duration-state-change ease-state-change">
+                <option value="1" selected>1st year</option>
+                <option value="2">2nd year</option>
+                <option value="3">3rd year</option>
+                <option value="4">4th year</option>
+                <option value="5">Postgraduate</option>
+                <option value="6">PhD / Research</option>
+              </select>
+            </label>
+
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-heading">Team size</span>
+              <input id="input-team-size" type="number" min="1" max="20" value="1" placeholder="Team size" class="w-full px-3.5 py-2 rounded bg-surface border border-border-mint text-body-md text-on-surface tabular-nums placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-accent focus:outline-none transition-colors duration-state-change ease-state-change">
+            </label>
+
+            <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs md:col-span-2">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-heading">Region (optional)</span>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined text-body-lg text-on-surface-muted absolute left-3 pointer-events-none" aria-hidden="true">location_on</span>
+                <input id="input-region" type="text" placeholder="City, state, or country" class="w-full pl-10 pr-3.5 py-2 rounded bg-surface border border-border-mint text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-accent focus:outline-none transition-colors duration-state-change ease-state-change">
+              </div>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Leave blank for global results</span>
+            </label>
+          </div>
+
+          <!-- Row 2: Mode -->
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="font-body text-label-md text-heading">Mode</span>
+            <div role="radiogroup" aria-label="Event mode" class="flex flex-wrap items-center gap-gutter-sm">
+              <button type="button" data-mode-option="any" aria-checked="true" role="radio" class="mode-btn px-4 py-1.5 rounded-full bg-primary text-on-primary border border-primary font-body text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1">Any</button>
+              <button type="button" data-mode-option="online" aria-checked="false" role="radio" class="mode-btn px-4 py-1.5 rounded-full bg-surface text-on-surface border border-border-mint hover:border-border-strong font-body text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1">Online</button>
+              <button type="button" data-mode-option="hybrid" aria-checked="false" role="radio" class="mode-btn px-4 py-1.5 rounded-full bg-surface text-on-surface border border-border-mint hover:border-border-strong font-body text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1">Hybrid</button>
+              <button type="button" data-mode-option="on-site" aria-checked="false" role="radio" class="mode-btn px-4 py-1.5 rounded-full bg-surface text-on-surface border border-border-mint hover:border-border-strong font-body text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1">On-site</button>
+            </div>
+          </div>
+
+          <!-- Row 3: Interest Chips (synced with config/interests.json) -->
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="font-body text-label-md text-heading">Interests</span>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button data-component-id="chip-filter-selected" data-component-type="chip" data-component-variant="filter" type="button" data-interest="ai/ml" aria-pressed="true" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-primary text-on-primary border border-primary hover:bg-primary-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1">
+                <span class="chip-check material-symbols-outlined text-body-sm" aria-hidden="true">check</span>
+                <span data-design-text-token="label-md" class="font-body text-label-md">AI/ML</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" data-interest="web" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:bg-surface-mint hover:border-border-strong transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="chip-check hidden material-symbols-outlined text-body-sm" aria-hidden="true">check</span>
+                <span data-design-text-token="label-md" class="font-body text-label-md">Web</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" data-interest="blockchain" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:bg-surface-mint hover:border-border-strong transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="chip-check hidden material-symbols-outlined text-body-sm" aria-hidden="true">check</span>
+                <span data-design-text-token="label-md" class="font-body text-label-md">Web3 / Blockchain</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" data-interest="cybersecurity" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:bg-surface-mint hover:border-border-strong transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="chip-check hidden material-symbols-outlined text-body-sm" aria-hidden="true">check</span>
+                <span data-design-text-token="label-md" class="font-body text-label-md">Security</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" data-interest="design" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:bg-surface-mint hover:border-border-strong transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="chip-check hidden material-symbols-outlined text-body-sm" aria-hidden="true">check</span>
+                <span data-design-text-token="label-md" class="font-body text-label-md">Design</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" data-interest="cloud" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:bg-surface-mint hover:border-border-strong transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="chip-check hidden material-symbols-outlined text-body-sm" aria-hidden="true">check</span>
+                <span data-design-text-token="label-md" class="font-body text-label-md">Cloud</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" data-interest="fintech" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:bg-surface-mint hover:border-border-strong transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="chip-check hidden material-symbols-outlined text-body-sm" aria-hidden="true">check</span>
+                <span data-design-text-token="label-md" class="font-body text-label-md">FinTech</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" data-interest="healthtech" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:bg-surface-mint hover:border-border-strong transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="chip-check hidden material-symbols-outlined text-body-sm" aria-hidden="true">check</span>
+                <span data-design-text-token="label-md" class="font-body text-label-md">HealthTech</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" data-interest="hardware" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:bg-surface-mint hover:border-border-strong transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="chip-check hidden material-symbols-outlined text-body-sm" aria-hidden="true">check</span>
+                <span data-design-text-token="label-md" class="font-body text-label-md">Hardware / IoT</span>
+              </button>
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" data-interest="open source" aria-pressed="false" class="interest-chip inline-flex items-center gap-gutter-xs px-3.5 py-1.5 rounded-full bg-surface border border-border-mint text-on-surface hover:bg-surface-mint hover:border-border-strong transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="chip-check hidden material-symbols-outlined text-body-sm" aria-hidden="true">check</span>
+                <span data-design-text-token="label-md" class="font-body text-label-md">Open source</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Row 4: Source Checkboxes & Scan now button -->
+          <div class="pt-gutter-md border-t border-border-mint flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-lg">
+            <fieldset class="flex flex-col gap-gutter-sm">
+              <legend class="font-body text-label-md text-heading mb-1">Sources</legend>
+              <div class="flex flex-wrap items-center gap-gutter-md">
+                <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                  <input type="checkbox" name="source" value="luma" checked class="rounded border-border-strong text-primary focus:ring-primary">
+                  <span class="font-body text-body-md text-on-surface">Luma</span>
+                </label>
+                <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                  <input type="checkbox" name="source" value="devfolio" checked class="rounded border-border-strong text-primary focus:ring-primary">
+                  <span class="font-body text-body-md text-on-surface">Devfolio</span>
+                </label>
+                <label class="inline-flex items-center gap-gutter-xs cursor-pointer">
+                  <input type="checkbox" name="source" value="unstop" checked class="rounded border-border-strong text-primary focus:ring-primary">
+                  <span class="font-body text-body-md text-on-surface">Unstop</span>
+                </label>
+                <label class="inline-flex items-center gap-gutter-xs cursor-pointer sm:ml-2">
+                  <input id="input-fresh" type="checkbox" class="rounded border-border-strong text-primary focus:ring-primary">
+                  <span class="font-body text-body-sm text-on-surface-muted">Fresh scan (bypass cache)</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <button id="scan-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="inline-flex items-center justify-center gap-gutter-sm px-6 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none shadow-sm shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+              <span id="scan-btn-label" data-design-text-token="label-lg" class="font-body text-label-lg">Scan now</span>
+            </button>
+          </div>
+          <p id="scan-error" hidden role="alert" class="font-body text-body-sm text-on-error-container bg-error-container px-4 py-2 rounded"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- 4. Scan Progress -->
+    <section id="progress-section" hidden class="py-section bg-surface border-b border-border-mint">
+      <div class="max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-lg text-heading">Scan progress</h2>
+          <p class="font-body text-body-md text-on-surface-muted">Live status for each selected source during a scan.</p>
+        </div>
+        <div id="progress-list" class="rounded-lg bg-surface border border-border-mint divide-y divide-border-mint shadow-sm overflow-hidden"></div>
+      </div>
+    </section>
+
+    <!-- 5. Results & Export -->
+    <section id="results" class="py-section bg-surface border-b border-border-mint">
+      <div class="max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-xl">
+
+        <!-- Results Header + Export Toolbar -->
+        <div id="export" class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md pb-gutter-md border-b border-border-mint">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-lg text-heading">Results</h2>
+            <div class="flex flex-wrap items-center gap-gutter-md text-body-sm text-on-surface-muted tabular-nums">
+              <span id="meta-total">Total count: —</span>
+              <span id="meta-retrieved">Retrieved at: —</span>
+              <span id="meta-cost"></span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <a id="export-csv" href="/export/csv" download="events.csv" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" aria-disabled="true" class="export-link inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-surface-mint text-heading border border-border-mint hover:border-border-strong hover:bg-surface-mint-deep transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 opacity-50 pointer-events-none">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">download</span>
+              <span data-design-text-token="label-lg" class="font-body text-label-lg">Export CSV</span>
+            </a>
+            <a id="export-json" href="/export/json" download="events.json" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" aria-disabled="true" class="export-link inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-surface-mint text-heading border border-border-mint hover:border-border-strong hover:bg-surface-mint-deep transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 opacity-50 pointer-events-none">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">data_object</span>
+              <span data-design-text-token="label-lg" class="font-body text-label-lg">JSON</span>
+            </a>
+            <a id="export-ics" href="/export/ics" download="events.ics" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" aria-disabled="true" class="export-link inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-surface-mint text-heading border border-border-mint hover:border-border-strong hover:bg-surface-mint-deep transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 opacity-50 pointer-events-none">
+              <span class="material-symbols-outlined text-label-lg" aria-hidden="true">calendar_month</span>
+              <span data-design-text-token="label-lg" class="font-body text-label-lg">Calendar</span>
+            </a>
+          </div>
+        </div>
+
+        <p id="explanation-banner" hidden class="rounded-md bg-warning-container text-on-warning-container px-4 py-3 text-body-sm"></p>
+
+        <!-- Event Cards Grid (2 columns desktop, 1 column mobile) -->
+        <div id="events-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch"></div>
+
+        <!-- Two Empty States -->
+        <div id="empty-ready" hidden class="rounded-lg bg-surface-mint border border-border-mint p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+          <span class="w-12 h-12 rounded-full bg-surface border border-border-strong flex items-center justify-center text-primary">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">radar</span>
+          </span>
+          <div class="flex flex-col gap-gutter-xs">
+            <h4 class="font-headline text-headline-sm text-heading">Ready to scan</h4>
+            <p class="font-body text-body-md text-on-surface-muted max-w-prose">
+              Set your time window, interests, and institution above, then select Scan now to check matching events.
+            </p>
+          </div>
+        </div>
+
+        <div id="empty-none" hidden class="rounded-lg bg-surface-mint border border-border-mint p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+          <span class="w-12 h-12 rounded-full bg-warning-container flex items-center justify-center text-on-warning-container">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">search_off</span>
+          </span>
+          <div class="flex flex-col gap-gutter-xs">
+            <h4 class="font-headline text-headline-sm text-heading">No events found</h4>
+            <p class="font-body text-body-md text-on-surface-muted max-w-prose">
+              No events matched your current filters or time window. Try widening the day range, clearing region, or enabling additional sources.
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 6. Failed Sources List -->
+    <section id="failed-section" hidden class="py-section bg-surface border-b border-border-mint">
+      <div class="max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-lg text-heading">Failed sources</h2>
+          <p class="font-body text-body-md text-on-surface-muted">Sources that could not be read during the scan and the reported reason.</p>
+        </div>
+        <ul id="failed-list" class="rounded-lg bg-surface border border-border-mint divide-y divide-border-mint shadow-sm overflow-hidden"></ul>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 7. Footer -->
+  <footer class="bg-surface-mint py-gutter-xl">
+    <div class="max-w-6xl mx-auto px-gutter-lg lg:px-gutter-xl flex flex-col sm:flex-row items-center justify-between gap-gutter-md text-center sm:text-left">
+      <p class="font-body text-body-sm text-on-surface">
+        Powered by TinyFish. Read-only: this tool never registers or logs in for you.
+      </p>
+      <span class="font-headline text-label-md text-heading">Hackathon Radar</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const esc = (s) => String(s ?? 'not stated')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+      const safeUrl = (url) => {
+        if (!url || typeof url !== 'string') return null;
+        const trimmed = url.trim();
+        return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+      };
+
+      const menuBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      if (menuBtn && mobileMenu) {
+        menuBtn.addEventListener('click', () => {
+          const isHidden = mobileMenu.hasAttribute('hidden');
+          mobileMenu.toggleAttribute('hidden', !isHidden);
+          menuBtn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+        });
+        document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+          link.addEventListener('click', () => {
+            mobileMenu.setAttribute('hidden', '');
+            menuBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      document.querySelectorAll('.interest-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const pressed = chip.getAttribute('aria-pressed') === 'true';
+          const nextPressed = !pressed;
+          chip.setAttribute('aria-pressed', nextPressed ? 'true' : 'false');
+          chip.setAttribute('data-component-id', nextPressed ? 'chip-filter-selected' : 'chip-filter');
+          chip.classList.toggle('bg-primary', nextPressed);
+          chip.classList.toggle('text-on-primary', nextPressed);
+          chip.classList.toggle('border-primary', nextPressed);
+          chip.classList.toggle('hover:bg-primary-hover', nextPressed);
+          chip.classList.toggle('bg-surface', !nextPressed);
+          chip.classList.toggle('text-on-surface', !nextPressed);
+          chip.classList.toggle('border-border-mint', !nextPressed);
+          chip.classList.toggle('hover:bg-surface-mint', !nextPressed);
+          const checkIcon = chip.querySelector('.chip-check');
+          if (checkIcon) checkIcon.classList.toggle('hidden', !nextPressed);
+        });
+      });
+
+      const modeBtns = document.querySelectorAll('.mode-btn');
+      modeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          modeBtns.forEach((other) => {
+            other.setAttribute('aria-checked', 'false');
+            other.classList.remove('bg-primary', 'text-on-primary', 'border-primary');
+            other.classList.add('bg-surface', 'text-on-surface', 'border-border-mint');
+          });
+          btn.setAttribute('aria-checked', 'true');
+          btn.classList.remove('bg-surface', 'text-on-surface', 'border-border-mint');
+          btn.classList.add('bg-primary', 'text-on-primary', 'border-primary');
+        });
+      });
+
+      function setExportsEnabled(enabled) {
+        document.querySelectorAll('.export-link').forEach((el) => {
+          el.setAttribute('aria-disabled', enabled ? 'false' : 'true');
+          el.classList.toggle('opacity-50', !enabled);
+          el.classList.toggle('pointer-events-none', !enabled);
+        });
+      }
+
+      function eligBadge(label) {
+        const l = (label || 'unclear').toLowerCase();
+        if (l === 'eligible') {
+          return { id: 'badge-success', variant: 'success', cls: 'bg-surface-mint border border-border-strong text-heading', icon: 'check_circle', text: 'Eligible' };
+        }
+        if (l === 'not eligible') {
+          return { id: 'badge-error', variant: 'error', cls: 'bg-error-container text-on-error-container', icon: 'cancel', text: 'Not eligible' };
+        }
+        if (l === 'likely eligible') {
+          return { id: 'badge-warning', variant: 'warning', cls: 'bg-warning-container text-on-warning-container', icon: 'warning', text: 'Likely eligible' };
+        }
+        return { id: 'badge-warning', variant: 'warning', cls: 'bg-warning-container text-on-warning-container', icon: 'help', text: 'Unclear' };
+      }
+
+      function statusBadge(status) {
+        const s = (status || 'unverified').toLowerCase();
+        if (s === 'open') return { cls: 'bg-surface-mint text-heading border border-border-mint', text: 'Open' };
+        if (s === 'closed' || s === 'cancelled') return { cls: 'bg-error-container text-on-error-container', text: s[0].toUpperCase() + s.slice(1) };
+        if (s === 'postponed') return { cls: 'bg-warning-container text-on-warning-container', text: 'Postponed' };
+        return { cls: 'bg-warning-container text-on-warning-container', text: 'Unverified' };
+      }
+
+      function formatVenue(ev) {
+        const v = (ev.venue || 'not stated').trim();
+        const r = (ev.region || 'not stated').trim();
+        const hasV = v && v.toLowerCase() !== 'not stated';
+        const hasR = r && r.toLowerCase() !== 'not stated';
+        if (hasV && hasR && !v.toLowerCase().includes(r.toLowerCase())) {
+          return `${v}, ${r}`;
+        }
+        if (hasV) return v;
+        if (hasR) return r;
+        return 'Not stated';
+      }
+
+      function displayVal(val) {
+        if (val === 0) return '0';
+        if (val === null || val === undefined) return 'Not stated';
+        const s = String(val).trim();
+        return !s || s.toLowerCase() === 'not stated' ? 'Not stated' : s;
+      }
+
+      function renderResult(data, costSummary) {
+        const events = data.events || [];
+        document.getElementById('meta-total').textContent = `Total count: ${data.total_events ?? events.length}`;
+        document.getElementById('meta-retrieved').textContent = `Retrieved at: ${data.retrieved_at || '—'}`;
+        if (costSummary) {
+          document.getElementById('meta-cost').textContent =
+            `Calls: search=${costSummary.search_calls}, fetch=${costSummary.fetch_urls}, agent=${costSummary.agent_calls} ($${costSummary.estimated_spend_usd}), cache_hits=${costSummary.cache_hits}`;
+        } else {
+          document.getElementById('meta-cost').textContent = '';
+        }
+
+        setExportsEnabled(true);
+
+        const expBanner = document.getElementById('explanation-banner');
+        if (data.explanation) {
+          expBanner.textContent = data.explanation;
+          expBanner.removeAttribute('hidden');
+        } else {
+          expBanner.setAttribute('hidden', '');
+        }
+
+        const grid = document.getElementById('events-grid');
+        const emptyReady = document.getElementById('empty-ready');
+        const emptyNone = document.getElementById('empty-none');
+        emptyReady.setAttribute('hidden', '');
+
+        if (events.length === 0) {
+          grid.innerHTML = '';
+          emptyNone.removeAttribute('hidden');
+        } else {
+          emptyNone.setAttribute('hidden', '');
+          grid.innerHTML = events.map((ev) => {
+            const eb = eligBadge(ev.eligibility_label);
+            const sb = statusBadge(ev.status);
+            const startStr = displayVal(ev.start_date);
+            const endStr = displayVal(ev.end_date);
+            const dateStr = endStr !== 'Not stated' && endStr !== startStr
+              ? `${startStr} → ${endStr}`
+              : startStr;
+            const verifiedHtml = ev.link_verified
+              ? `<span class="material-symbols-outlined text-label-md text-primary" aria-hidden="true">verified</span><span>Verified</span>`
+              : `<span class="material-symbols-outlined text-label-md text-on-warning-container" aria-hidden="true">help</span><span>Unverified</span>`;
+            const sourceLinks = (ev.sources || [])
+              .map((s) => {
+                const href = safeUrl(s.url);
+                if (!href) return esc(s.platform);
+                return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" class="underline hover:text-primary-hover">${esc(s.platform)}</a>`;
+              })
+              .join(' · ');
+
+            const themes = (ev.themes || []).filter((t) => t && t.toLowerCase() !== 'not stated');
+            const themesHtml = themes.length > 0
+              ? `<div class="flex flex-wrap items-center gap-gutter-xs">${themes.map((t) => `<span class="px-2.5 py-0.5 rounded-full bg-surface-mint border border-border-mint text-heading font-body text-label-sm">${esc(t)}</span>`).join('')}</div>`
+              : '';
+
+            const regHref = safeUrl(ev.registration_url) || safeUrl(ev.event_url);
+            const footerAction = regHref
+              ? `<a href="${esc(regHref)}" target="_blank" rel="noopener noreferrer" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg">Open registration page</span>
+                  <span class="material-symbols-outlined text-label-lg" aria-hidden="true">open_in_new</span>
+                </a>`
+              : `<button type="button" disabled data-component-id="button-primary-disabled" data-component-type="button" data-component-variant="primary" class="w-full sm:w-auto inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-primary text-on-primary opacity-50 pointer-events-none">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg">Registration link unavailable</span>
+                </button>`;
+
+            return `
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-lg bg-surface border border-border-mint p-gutter-lg shadow-sm flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-md">
+                  <header class="flex items-start justify-between gap-gutter-sm">
+                    <div>
+                      <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-heading">${esc(displayVal(ev.event_name))}</h3>
+                      <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">${esc(displayVal(ev.organiser))} · ${esc(displayVal(ev.type))}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-gutter-xs shrink-0">
+                      <span data-component-id="${eb.id}" data-component-type="badge" data-component-variant="${eb.variant}" role="status" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full ${eb.cls}">
+                        <span class="material-symbols-outlined text-label-sm" aria-hidden="true">${eb.icon}</span>
+                        <span data-design-text-token="label-sm" class="font-body text-label-sm">${eb.text}</span>
+                      </span>
+                      <span class="inline-flex items-center px-2.5 py-1 rounded-full font-body text-label-sm ${sb.cls}">${sb.text}</span>
+                    </div>
+                  </header>
+
+                  <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-gutter-md gap-y-gutter-sm text-body-sm">
+                    <div><dt class="text-on-surface-muted text-label-sm">Dates</dt><dd class="text-on-surface font-medium">${esc(dateStr)}</dd></div>
+                    <div><dt class="text-on-surface-muted text-label-sm">Registration deadline</dt><dd class="text-on-surface font-medium">${esc(displayVal(ev.registration_deadline))}</dd></div>
+                    <div><dt class="text-on-surface-muted text-label-sm">Days left</dt><dd class="text-on-surface font-medium tabular-nums">${esc(displayVal(ev.days_left))}</dd></div>
+                    <div><dt class="text-on-surface-muted text-label-sm">Mode</dt><dd class="text-on-surface font-medium">${esc(displayVal(ev.mode))}</dd></div>
+                    <div><dt class="text-on-surface-muted text-label-sm">Venue</dt><dd class="text-on-surface font-medium">${esc(formatVenue(ev))}</dd></div>
+                    <div><dt class="text-on-surface-muted text-label-sm">Fee</dt><dd class="text-on-surface font-medium">${esc(displayVal(ev.fee))}</dd></div>
+                    <div><dt class="text-on-surface-muted text-label-sm">Prize pool</dt><dd class="text-on-surface font-medium">${esc(displayVal(ev.prize_pool))}</dd></div>
+                    <div><dt class="text-on-surface-muted text-label-sm">Team size</dt><dd class="text-on-surface font-medium">${esc(displayVal(ev.team_size))}</dd></div>
+                    <div><dt class="text-on-surface-muted text-label-sm">Link verified</dt><dd class="inline-flex items-center gap-1 ${ev.link_verified ? 'text-heading' : 'text-on-warning-container'} font-medium">${verifiedHtml}</dd></div>
+                  </dl>
+
+                  ${themesHtml}
+
+                  <div class="rounded-md bg-surface-mint border border-border-mint p-gutter-md flex flex-col gap-gutter-xs text-body-sm">
+                    <p class="text-heading font-medium">Reason: <span class="font-normal text-on-surface">${esc(displayVal(ev.eligibility_reason))}</span></p>
+                    <p class="text-on-surface-muted">Original wording: <span>&#34;${esc(displayVal(ev.eligibility_text))}&#34;</span></p>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-between gap-gutter-sm text-body-sm">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="font-body text-label-md text-heading tabular-nums">Match score: ${esc(ev.match_score ?? '—')}/100</span>
+                      <button type="button" aria-expanded="false" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" class="why-rank-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-mint border border-border-mint text-heading text-label-sm hover:border-border-strong transition-colors duration-state-change ease-state-change">
+                        <span>Why this rank</span>
+                      </button>
+                    </div>
+                    <div class="inline-flex items-center gap-1 text-primary text-label-md">
+                      <span class="material-symbols-outlined text-label-md" aria-hidden="true">link</span>
+                      <span>${sourceLinks || '—'}</span>
+                    </div>
+                  </div>
+                  <div class="why-rank-panel hidden rounded bg-surface-mint border border-border-mint px-gutter-md py-gutter-sm text-body-sm text-on-surface">
+                    ${esc(displayVal(ev.rank_reason))}
+                  </div>
+                </div>
+
+                <footer class="pt-gutter-sm border-t border-border-mint flex items-center justify-end">
+                  ${footerAction}
+                </footer>
+              </article>
+            `;
+          }).join('');
+
+          grid.querySelectorAll('.why-rank-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const panel = btn.closest('article')?.querySelector('.why-rank-panel');
+              if (panel) {
+                const nowHidden = panel.classList.toggle('hidden');
+                btn.setAttribute('aria-expanded', nowHidden ? 'false' : 'true');
+              }
+            });
+          });
+        }
+
+        const failed = data.failed_sources || [];
+        const failedSection = document.getElementById('failed-section');
+        const failedList = document.getElementById('failed-list');
+        if (failed.length === 0) {
+          failedSection.setAttribute('hidden', '');
+          failedList.innerHTML = '';
+        } else {
+          failedSection.removeAttribute('hidden');
+          failedList.innerHTML = failed.map((f) => `
+            <li class="px-gutter-lg py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-on-error-container text-title-md" aria-hidden="true">error</span>
+                <span class="font-body text-label-lg text-heading">${esc(f.name)} (${esc(f.code)})</span>
+              </div>
+              <span class="font-body text-body-sm text-on-error-container">Reason: ${esc(f.reason)}</span>
+            </li>
+          `).join('');
+        }
+      }
+
+      const progressState = {};
+      function renderProgress() {
+        const list = document.getElementById('progress-list');
+        const entries = Object.values(progressState);
+        list.innerHTML = entries.map((item) => {
+          let badge = `<span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-mint text-on-surface-muted border border-border-mint"><span class="material-symbols-outlined text-label-md" aria-hidden="true">schedule</span><span data-design-text-token="label-sm" class="font-body text-label-sm">Waiting</span></span>`;
+          let rowBg = '';
+          let detailHtml = item.detail ? `<span class="font-body text-body-sm text-on-surface-muted">${esc(item.detail)}</span>` : '';
+          if (item.state === 'scanning') {
+            rowBg = 'bg-surface-mint';
+            badge = `<span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent text-on-accent"><span class="material-symbols-outlined text-label-md animate-spin" aria-hidden="true">sync</span><span data-design-text-token="label-sm" class="font-body text-label-sm">Scanning</span></span>`;
+          } else if (item.state === 'done') {
+            badge = `<span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-mint border border-border-strong text-heading"><span class="material-symbols-outlined text-label-md" aria-hidden="true">check_circle</span><span data-design-text-token="label-sm" class="font-body text-label-sm">Done</span></span>`;
+          } else if (item.state === 'failed') {
+            detailHtml = `<span class="font-body text-body-sm text-on-error-container">Reason: ${esc(item.detail)}</span>`;
+            badge = `<span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-error-container text-on-error-container"><span class="material-symbols-outlined text-label-md" aria-hidden="true">error</span><span data-design-text-token="label-sm" class="font-body text-label-sm">Failed</span></span>`;
+          }
+          return `
+            <div class="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md ${rowBg}">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-body text-label-lg text-heading">${esc(item.source)}</span>
+                ${detailHtml}
+              </div>
+              ${badge}
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('scan-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('scan-error');
+        errBox.setAttribute('hidden', '');
+
+        const checkedSources = Array.from(document.querySelectorAll('input[name="source"]:checked')).map((el) => el.value);
+        if (checkedSources.length === 0) {
+          errBox.textContent = 'Select at least one source before scanning.';
+          errBox.removeAttribute('hidden');
+          return;
+        }
+
+        const activeMode = document.querySelector('.mode-btn[aria-checked="true"]')?.getAttribute('data-mode-option') || 'any';
+        const interests = Array.from(document.querySelectorAll('.interest-chip[aria-pressed="true"]')).map((el) => el.getAttribute('data-interest'));
+        const fresh = document.getElementById('input-fresh').checked;
+        const regionRaw = document.getElementById('input-region').value.trim();
+
+        const payload = {
+          time_window_days: Number(document.getElementById('input-days').value || 60),
+          interests,
+          mode: activeMode,
+          region: regionRaw || null,
+          profile: {
+            institution: document.getElementById('input-institution').value.trim() || 'VIT',
+            year_of_study: Number(document.getElementById('input-year').value || 1),
+            team_size: Number(document.getElementById('input-team-size').value || 1),
+          },
+          sources: checkedSources,
+        };
+
+        const btn = document.getElementById('scan-btn');
+        const btnLabel = document.getElementById('scan-btn-label');
+        const radarSweep = document.getElementById('hero-radar-sweep');
+        btn.disabled = true;
+        btnLabel.textContent = 'Scanning...';
+        if (radarSweep) radarSweep.classList.add('radar-sweep-fast');
+
+        Object.keys(progressState).forEach((k) => delete progressState[k]);
+        checkedSources.forEach((src) => {
+          progressState[src] = { source: src, state: 'waiting', detail: 'queued' };
+        });
+        const progressSection = document.getElementById('progress-section');
+        progressSection.removeAttribute('hidden');
+        renderProgress();
+        progressSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        try {
+          const resp = await fetch(`/run?fresh=${fresh ? 'true' : 'false'}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (!resp.ok) {
+            const errJson = await resp.json().catch(() => ({}));
+            throw new Error(errJson.detail || `Scan failed (${resp.status})`);
+          }
+
+          const reader = resp.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const blocks = buffer.split('\n\n');
+            buffer = blocks.pop() || '';
+            for (const block of blocks) {
+              const dataLine = block.split('\n').find((ln) => ln.startsWith('data: '));
+              if (!dataLine) continue;
+              const msg = JSON.parse(dataLine.slice(6));
+              if (msg.type === 'source_status') {
+                progressState[msg.source] = msg;
+                renderProgress();
+              } else if (msg.type === 'result') {
+                if (msg.error) throw new Error(msg.error);
+                renderResult(msg.data, msg.cost_summary);
+              }
+            }
+          }
+        } catch (err) {
+          errBox.textContent = err.message || 'Scan failed.';
+          errBox.removeAttribute('hidden');
+        } finally {
+          btn.disabled = false;
+          btnLabel.textContent = 'Scan now';
+          if (radarSweep) radarSweep.classList.remove('radar-sweep-fast');
+        }
+      });
+
+      // Load latest results on initial page open without making any TinyFish calls
+      fetch('/results/latest')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data) renderResult(data, null);
+          else document.getElementById('empty-ready').removeAttribute('hidden');
+        })
+        .catch(() => document.getElementById('empty-ready').removeAttribute('hidden'));
+    })();
+  </script>
+</body>
+</html>
