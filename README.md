@@ -36,8 +36,11 @@ Live hackathon and tech-event finder for VIT students using only the official Ti
 - `tests/test_export.py`: unit tests for CSV BOM/quoting, `.ics` folding/escaping/UID stability, and `VEVENT` counts.
 
 ### Step 9 (FastAPI Server)
-- `radar/api.py`: `uvicorn radar.api:app` exposing `GET /health`, `POST /run` (SSE `source_status` + `result`, single-run `409` lock, `422` validation, `run_deadline_seconds` partial-result timeout), `GET /results/latest`, `GET /export/csv`, `/export/json`, `/export/ics`, and CORS from `config/settings.json`.
+- `radar/api.py`: `uvicorn radar.api:app` exposing `GET /` (serves `frontend/index.html`), `GET /health`, `POST /run` (SSE `source_status` + `result`, single-run `409` lock, `422` validation, `run_deadline_seconds` partial-result timeout), `GET /results/latest`, `GET /export/csv`, `/export/json`, `/export/ics`, and CORS from `config/settings.json`.
 - `tests/test_api.py`: FastAPI `TestClient` contract tests (`200`, `404`, `409`, `422`, CORS, SSE streaming, downloads).
+
+### Frontend UI (Stitch)
+- `frontend/index.html`: Single-page UI built from the Stitch design system (`stitch/DESIGN.md`, `stitch/tokens.json`, `stitch/components/`, `stitch/hackathon-radar.html`), wired to `GET /results/latest`, `POST /run` (live SSE source progress + ranked event cards), and `/export/{csv,json,ics}`.
 
 ## Setup (Windows PowerShell)
 
@@ -64,6 +67,9 @@ python -m radar.cli
 
 # Run a second time to verify 0 agent calls / 0 fetch URLs from disk cache
 python -m radar.cli
+
+# Run the web app (FastAPI + Stitch UI at http://127.0.0.1:8000/)
+python -m uvicorn radar.api:app --reload
 ```
 
 *(Note: Custom `max_steps` is beta-gated at `https://agent.tinyfish.ai/beta`, so `use_step_cap` in `config/settings.json` stays `false` until enabled.)*
