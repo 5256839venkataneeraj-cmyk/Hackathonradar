@@ -468,37 +468,76 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       }
 
+      const INTEREST_SYNONYMS = {
+        'ai/ml': ['ai', 'ml', 'ai/ml', 'artificial intelligence', 'machine learning', 'genai', 'llm', 'agent', 'agents', 'agentic', 'deep learning', 'nlp', 'physical ai', 'robotics', 'edge ai', 'data science', 'computer vision', 'voice ai'],
+        'web': ['web', 'web3', 'frontend', 'backend', 'full stack', 'fullstack', 'react', 'next.js', 'nextjs', 'javascript', 'typescript', 'html', 'css', 'api', 'software development', 'saas', 'interface'],
+        'design': ['design', 'ui', 'ux', 'ui/ux', 'figma', 'product design', 'speculative design', 'interface', 'creative', 'prototype', 'prototyping'],
+        'blockchain': ['blockchain', 'web3', 'crypto', 'solidity', 'ethereum', 'defi', 'smart contract'],
+        'cloud': ['cloud', 'aws', 'gcp', 'azure', 'kubernetes', 'docker', 'devops', 'serverless'],
+        'fintech': ['fintech', 'finance', 'payments', 'banking'],
+        'healthtech': ['healthtech', 'health', 'healthcare', 'medtech', 'longevity', 'biotech'],
+        'hardware': ['hardware', 'iot', 'embedded', 'robotics', 'drone', 'uav', 'firmware', 'sensor'],
+        'cybersecurity': ['cybersecurity', 'security', 'ctf', 'infosec', 'privacy'],
+        'open source': ['open source', 'open-source', 'oss', 'github', 'winter of code'],
+      };
+
+      let baseData = null;
+      let lastCostSummary = null;
+
+      function setChipPressed(chip, pressed) {
+        chip.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+        chip.setAttribute('data-component-id', pressed ? 'chip-filter-selected' : 'chip-filter');
+        chip.classList.toggle('bg-primary', pressed);
+        chip.classList.toggle('text-on-primary', pressed);
+        chip.classList.toggle('border-primary', pressed);
+        chip.classList.toggle('hover:bg-primary-hover', pressed);
+        chip.classList.toggle('bg-surface', !pressed);
+        chip.classList.toggle('text-on-surface', !pressed);
+        chip.classList.toggle('border-border-mint', !pressed);
+        chip.classList.toggle('hover:bg-surface-mint', !pressed);
+        const checkIcon = chip.querySelector('.chip-check');
+        if (checkIcon) checkIcon.classList.toggle('hidden', !pressed);
+      }
+
       document.querySelectorAll('.interest-chip').forEach((chip) => {
         chip.addEventListener('click', () => {
           const pressed = chip.getAttribute('aria-pressed') === 'true';
-          const nextPressed = !pressed;
-          chip.setAttribute('aria-pressed', nextPressed ? 'true' : 'false');
-          chip.setAttribute('data-component-id', nextPressed ? 'chip-filter-selected' : 'chip-filter');
-          chip.classList.toggle('bg-primary', nextPressed);
-          chip.classList.toggle('text-on-primary', nextPressed);
-          chip.classList.toggle('border-primary', nextPressed);
-          chip.classList.toggle('hover:bg-primary-hover', nextPressed);
-          chip.classList.toggle('bg-surface', !nextPressed);
-          chip.classList.toggle('text-on-surface', !nextPressed);
-          chip.classList.toggle('border-border-mint', !nextPressed);
-          chip.classList.toggle('hover:bg-surface-mint', !nextPressed);
-          const checkIcon = chip.querySelector('.chip-check');
-          if (checkIcon) checkIcon.classList.toggle('hidden', !nextPressed);
+          setChipPressed(chip, !pressed);
+          applyLiveFilters();
         });
       });
 
       const modeBtns = document.querySelectorAll('.mode-btn');
+      function setActiveMode(modeVal) {
+        const target = (modeVal || 'any').toLowerCase();
+        modeBtns.forEach((other) => {
+          const isMatch = (other.getAttribute('data-mode-option') || '').toLowerCase() === target;
+          other.setAttribute('aria-checked', isMatch ? 'true' : 'false');
+          other.classList.toggle('bg-primary', isMatch);
+          other.classList.toggle('text-on-primary', isMatch);
+          other.classList.toggle('border-primary', isMatch);
+          other.classList.toggle('bg-surface', !isMatch);
+          other.classList.toggle('text-on-surface', !isMatch);
+          other.classList.toggle('border-border-mint', !isMatch);
+        });
+      }
+
       modeBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
-          modeBtns.forEach((other) => {
-            other.setAttribute('aria-checked', 'false');
-            other.classList.remove('bg-primary', 'text-on-primary', 'border-primary');
-            other.classList.add('bg-surface', 'text-on-surface', 'border-border-mint');
-          });
-          btn.setAttribute('aria-checked', 'true');
-          btn.classList.remove('bg-surface', 'text-on-surface', 'border-border-mint');
-          btn.classList.add('bg-primary', 'text-on-primary', 'border-primary');
+          setActiveMode(btn.getAttribute('data-mode-option'));
+          applyLiveFilters();
         });
+      });
+
+      document.querySelectorAll('input[name="source"]').forEach((el) => {
+        el.addEventListener('change', applyLiveFilters);
+      });
+      ['input-days', 'input-institution', 'input-year', 'input-team-size', 'input-region'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', applyLiveFilters);
+          el.addEventListener('change', applyLiveFilters);
+        }
       });
 
       function setExportsEnabled(enabled) {
@@ -551,9 +590,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         return !s || s.toLowerCase() === 'not stated' ? 'Not stated' : s;
       }
 
-      function renderResult(data, costSummary) {
+      function renderResult(data, costSummary, totalBeforeFilter) {
         const events = data.events || [];
-        document.getElementById('meta-total').textContent = `Total count: ${data.total_events ?? events.length}`;
+        const totalCount = data.total_events ?? events.length;
+        const countLabel = (typeof totalBeforeFilter === 'number' && totalBeforeFilter !== totalCount)
+          ? `Total count: ${totalCount} of ${totalBeforeFilter} (filtered)`
+          : `Total count: ${totalCount}`;
+        document.getElementById('meta-total').textContent = countLabel;
         document.getElementById('meta-retrieved').textContent = `Retrieved at: ${data.retrieved_at || '—'}`;
         if (costSummary) {
           document.getElementById('meta-cost').textContent =
@@ -812,7 +855,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 renderProgress();
               } else if (msg.type === 'result') {
                 if (msg.error) throw new Error(msg.error);
-                renderResult(msg.data, msg.cost_summary);
+                baseData = msg.data;
+                lastCostSummary = msg.cost_summary || null;
+                applyLiveFilters();
               }
             }
           }
@@ -826,12 +871,281 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         }
       });
 
+      function parseIsoDay(val) {
+        if (!val || typeof val !== 'string') return null;
+        const m = val.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+        return m ? m[1] : null;
+      }
+
+      function addDaysIso(isoDay, days) {
+        const parts = isoDay.split('-').map(Number);
+        const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days));
+        return dt.toISOString().slice(0, 10);
+      }
+
+      function escapeRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      function parseTeamBounds(text) {
+        if (!text || text.toLowerCase() === 'not stated') return null;
+        const rangeM = text.match(/(\d+)\s*(?:-|to|–)\s*(\d+)/i);
+        if (rangeM) {
+          const a = Number(rangeM[1]);
+          const b = Number(rangeM[2]);
+          return [Math.min(a, b), Math.max(a, b)];
+        }
+        const singleM = text.match(/(?:team(?:\s+size)?\s*(?:of|:)?\s*)?(\d+)\s*members?/i);
+        if (singleM) {
+          const val = Number(singleM[1]);
+          return [val, val];
+        }
+        return null;
+      }
+
+      function institutionMatches(text, inst) {
+        const low = (text || '').toLowerCase();
+        const aliases = ['vit', 'vitians', 'vit vellore', 'vit chennai', 'vit bhopal', 'vit ap', 'vellore institute of technology'];
+        const instLow = (inst || '').trim().toLowerCase();
+        if (instLow && !aliases.includes(instLow)) aliases.push(instLow);
+        return aliases.some((a) => new RegExp(`\\b${escapeRegExp(a)}\\b`).test(low));
+      }
+
+      function evaluateEligibilityLive(ev, profile) {
+        const rawElig = (ev.eligibility_text || '').trim();
+        const low = rawElig.toLowerCase();
+
+        if (!rawElig || low === 'not stated') {
+          const bounds = parseTeamBounds(ev.team_size || '');
+          if (bounds && (profile.team_size < bounds[0] || profile.team_size > bounds[1])) {
+            return ['likely eligible', `No eligibility exclusions stated, though team size is ${ev.team_size} while profile team size is ${profile.team_size}.`];
+          }
+          return ['unclear', 'No eligibility criteria stated on the event page.'];
+        }
+
+        if (/\b(women\s*only|female\s*only|girls\s*only|for\s*women|women-only|non-binary\s*only)\b/.test(low)) {
+          return ['unclear', 'Event is gender-restricted and the student profile does not include gender.'];
+        }
+        if (/\b(by\s+invitation\s+only|invite[\s-]+only|invitation\s+only)\b/.test(low)) {
+          return ['not eligible', 'Event is by invitation only.'];
+        }
+        if (/\b(subject\s+to\s+(?:host\s+)?approval|approval\s+required|subject\s+to\s+selection)\b/.test(low)) {
+          return ['unclear', 'Registration is subject to host approval or selection.'];
+        }
+        if (/\b(open\s+to\s+all|all\s+colleges(?:\s+and\s+universities)?|open\s+to\s+students\s+from\s+all\s+colleges|anyone\s+can\s+(?:join|participate)|no\s+restrictions)\b/.test(low)) {
+          const bounds = parseTeamBounds(ev.team_size || '');
+          if (bounds && (profile.team_size < bounds[0] || profile.team_size > bounds[1])) {
+            return ['likely eligible', `Open to all, though team size ${ev.team_size} differs from profile team size ${profile.team_size}.`];
+          }
+          return ['eligible', 'Event is explicitly open to all / students from all colleges.'];
+        }
+
+        const instMatch = rawElig.match(/(?:only\s+for\s+(?:students\s+of\s+)?|exclusively\s+for\s+|restricted\s+to\s+|open\s+(?:only\s+)?to\s+)([a-z0-9\s,&().-]+?)(?:\s+students?)?(?:$|[\.;,])/i);
+        if (institutionMatches(rawElig, profile.institution) && (low.includes('only') || low.includes('vit'))) {
+          return ['eligible', `Explicitly open to ${profile.institution} students.`];
+        }
+        if (instMatch && /\b(only|exclusively|restricted)\b/.test(low)) {
+          const target = instMatch[1].trim();
+          if (target && !/^(?:students|all|undergraduates?|postgraduates?|engineering|college|\d+(?:st|nd|rd|th))/i.test(target)) {
+            if (!institutionMatches(target, profile.institution)) {
+              return ['not eligible', `Restricted to students of ${target}, not ${profile.institution}.`];
+            }
+          }
+        }
+
+        const yearLimits = new Set();
+        if (low.includes('final year')) yearLimits.add(4);
+        const yearRe = /\b([1-5])(?:st|nd|rd|th)\b(?=[\s,\w/-]{0,20}\byear)/g;
+        let ym;
+        while ((ym = yearRe.exec(low)) !== null) yearLimits.add(Number(ym[1]));
+        if (low.includes('fresher') || low.includes('first year')) yearLimits.add(1);
+        if (low.includes('second year')) yearLimits.add(2);
+        if (low.includes('third year')) yearLimits.add(3);
+        if (low.includes('fourth year')) yearLimits.add(4);
+        if (yearLimits.size > 0) {
+          const sorted = Array.from(yearLimits).sort((a, b) => a - b);
+          if (yearLimits.has(profile.year_of_study)) {
+            return ['eligible', `Profile year ${profile.year_of_study} matches allowed year(s) [${sorted.join(', ')}].`];
+          }
+          return ['not eligible', `Restricted to year(s) ${sorted.join(', ')}; profile is year ${profile.year_of_study}.`];
+        }
+        if (low.includes('postgraduate only') && !low.includes('undergraduate')) {
+          return profile.year_of_study >= 5
+            ? ['eligible', 'Profile is postgraduate and matches postgraduate-only eligibility.']
+            : ['not eligible', 'Restricted to postgraduate students.'];
+        }
+
+        const bounds = parseTeamBounds(rawElig) || parseTeamBounds(ev.team_size || '');
+        if (bounds && (profile.team_size < bounds[0] || profile.team_size > bounds[1])) {
+          return ['likely eligible', `Compatible if you adjust your team: team size is ${bounds[0]} to ${bounds[1]} members while profile team size is ${profile.team_size}.`];
+        }
+        if (/\b(undergraduate|engineering\s+students?|college\s+students?|students?\s+only)\b/.test(low)) {
+          return ['likely eligible', 'Listed for undergraduate / engineering students with no college exclusion stated.'];
+        }
+        return ['unclear', 'Eligibility wording does not clearly confirm or exclude this student profile.'];
+      }
+
+      function scoreEventLive(ev, interests, profile) {
+        const rawInterests = interests || [];
+        let intScore = 0;
+        let intReason = 'interests 0/50 (no interests requested)';
+        if (rawInterests.length > 0) {
+          const searchable = [
+            ev.event_name || '',
+            ...(ev.themes || []).filter((t) => t && t.toLowerCase() !== 'not stated'),
+            ev.organiser && ev.organiser.toLowerCase() !== 'not stated' ? ev.organiser : '',
+            ev.eligibility_text && ev.eligibility_text.toLowerCase() !== 'not stated' ? ev.eligibility_text : '',
+          ].join(' ').toLowerCase();
+
+          const evidence = [];
+          rawInterests.forEach((rawTag) => {
+            const tag = rawTag.trim().toLowerCase();
+            if (!tag) return;
+            const kws = [...(INTEREST_SYNONYMS[tag] || [tag])];
+            if (!kws.includes(tag)) kws.unshift(tag);
+            const hit = kws.find((kw) => new RegExp(`(?<![a-z0-9])${escapeRegExp(kw)}(?![a-z0-9])`).test(searchable));
+            if (hit) evidence.push(`${rawTag.trim()}->${hit}`);
+          });
+          intScore = Math.round((50 * evidence.length) / rawInterests.length);
+          intReason = evidence.length > 0
+            ? `interests ${intScore}/50 (matched ${evidence.join(', ')})`
+            : `interests 0/50 (no match for ${rawInterests.join(', ')})`;
+        }
+
+        const rr = ev.rank_reason || '';
+        const urgMatch = rr.match(/urgency (\d+)\/30[^;]*/);
+        const przMatch = rr.match(/prize (\d+)\/20[^.]*/);
+        const urgScore = urgMatch ? Number(urgMatch[1]) : 0;
+        const przScore = przMatch ? Number(przMatch[1]) : 0;
+        const urgReason = urgMatch ? urgMatch[0] : 'urgency 0/30 (date not stated)';
+        const przReason = przMatch ? przMatch[0] : 'prize 0/20 (not stated)';
+
+        const [eligLabel, eligReason] = evaluateEligibilityLive(ev, profile);
+
+        const total = intScore + urgScore + przScore;
+        let rankReason = `Total ${total}/100: ${intReason}; ${urgReason}; ${przReason}.`;
+        if (eligLabel === 'not eligible') {
+          rankReason += ' Sorted after eligible/unclear events.';
+        }
+
+        return {
+          ...ev,
+          eligibility_label: eligLabel,
+          eligibility_reason: eligReason,
+          match_score: total,
+          rank_reason: rankReason,
+        };
+      }
+
+      function applyLiveFilters() {
+        if (!baseData) return;
+
+        const days = Math.max(1, Number(document.getElementById('input-days').value || 60));
+        const activeMode = (document.querySelector('.mode-btn[aria-checked="true"]')?.getAttribute('data-mode-option') || 'any').toLowerCase();
+        const interests = Array.from(document.querySelectorAll('.interest-chip[aria-pressed="true"]')).map((el) => el.getAttribute('data-interest'));
+        const regionRaw = document.getElementById('input-region').value.trim().toLowerCase();
+        const checkedSources = new Set(Array.from(document.querySelectorAll('input[name="source"]:checked')).map((el) => el.value.toLowerCase()));
+        const profile = {
+          institution: document.getElementById('input-institution').value.trim() || 'VIT',
+          year_of_study: Number(document.getElementById('input-year').value || 1),
+          team_size: Number(document.getElementById('input-team-size').value || 1),
+        };
+
+        const refToday = parseIsoDay(baseData.retrieved_at) || new Date().toISOString().slice(0, 10);
+        const cutoff = addDaysIso(refToday, days);
+        const regionAliases = regionRaw ? new Set([regionRaw]) : null;
+        if (regionAliases) {
+          if (regionRaw === 'bangalore') regionAliases.add('bengaluru');
+          if (regionRaw === 'bengaluru') regionAliases.add('bangalore');
+        }
+
+        const filtered = (baseData.events || []).filter((ev) => {
+          const srcs = ev.sources || [];
+          if (srcs.length > 0 && !srcs.some((s) => checkedSources.has((s.platform || '').toLowerCase()))) {
+            return false;
+          }
+          if (activeMode !== 'any' && (ev.mode || '').toLowerCase() !== activeMode) {
+            return false;
+          }
+          if (regionAliases) {
+            const hay = [ev.region, ev.venue]
+              .filter((v) => v && v.toLowerCase() !== 'not stated')
+              .join(' ')
+              .toLowerCase();
+            if (!hay || !Array.from(regionAliases).some((a) => hay.includes(a))) {
+              return false;
+            }
+          }
+          const startD = parseIsoDay(ev.start_date);
+          const endD = parseIsoDay(ev.end_date);
+          if (startD || endD) {
+            const effEnd = endD || startD;
+            if (effEnd && effEnd < refToday) return false;
+            if (startD && startD > cutoff) return false;
+          }
+          return true;
+        });
+
+        const rescored = filtered
+          .map((ev) => scoreEventLive(ev, interests, profile))
+          .sort((a, b) => {
+            const neA = a.eligibility_label === 'not eligible' ? 1 : 0;
+            const neB = b.eligibility_label === 'not eligible' ? 1 : 0;
+            if (neA !== neB) return neA - neB;
+            if ((b.match_score || 0) !== (a.match_score || 0)) return (b.match_score || 0) - (a.match_score || 0);
+            const dA = typeof a.days_left === 'number' ? a.days_left : 9999;
+            const dB = typeof b.days_left === 'number' ? b.days_left : 9999;
+            if (dA !== dB) return dA - dB;
+            return (a.event_name || '').localeCompare(b.event_name || '');
+          });
+
+        renderResult(
+          { ...baseData, events: rescored, total_events: rescored.length },
+          lastCostSummary,
+          (baseData.events || []).length,
+        );
+      }
+
+      function syncControlsFromRequest(req) {
+        if (!req) return;
+        if (typeof req.time_window_days === 'number') {
+          document.getElementById('input-days').value = String(req.time_window_days);
+        }
+        if (req.mode) setActiveMode(req.mode);
+        if (typeof req.region === 'string') {
+          document.getElementById('input-region').value = req.region;
+        }
+        if (req.profile) {
+          if (req.profile.institution) document.getElementById('input-institution').value = req.profile.institution;
+          if (req.profile.year_of_study) document.getElementById('input-year').value = String(req.profile.year_of_study);
+          if (req.profile.team_size) document.getElementById('input-team-size').value = String(req.profile.team_size);
+        }
+        if (Array.isArray(req.interests)) {
+          const wanted = new Set(req.interests.map((x) => String(x).trim().toLowerCase()));
+          document.querySelectorAll('.interest-chip').forEach((chip) => {
+            const tag = (chip.getAttribute('data-interest') || '').toLowerCase();
+            setChipPressed(chip, wanted.has(tag));
+          });
+        }
+        if (Array.isArray(req.sources)) {
+          const wantedSrc = new Set(req.sources.map((s) => String(s).trim().toLowerCase()));
+          document.querySelectorAll('input[name="source"]').forEach((el) => {
+            el.checked = wantedSrc.has(el.value.toLowerCase());
+          });
+        }
+      }
+
       // Load latest results on initial page open without making any TinyFish calls
       fetch('/results/latest')
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
-          if (data) renderResult(data, null);
-          else document.getElementById('empty-ready').removeAttribute('hidden');
+          if (data) {
+            baseData = data;
+            syncControlsFromRequest(data.request);
+            applyLiveFilters();
+          } else {
+            document.getElementById('empty-ready').removeAttribute('hidden');
+          }
         })
         .catch(() => document.getElementById('empty-ready').removeAttribute('hidden'));
     })();

@@ -39,3 +39,19 @@ def test_filter_events_time_window_and_mode() -> None:
     req_online = build_request(time_window_days=7, mode="online")
     names_online = [e.event_name for e in filter_events(events, req_online, today=today)]
     assert names_online == ["On Cutoff", "Ongoing", "Undated"]
+
+
+def test_filter_events_region() -> None:
+    today = date(2026, 12, 14)
+    events = [
+        Event(event_name="BLR Event", start_date="2026-12-18", mode="on-site", venue="Halasuru", region="Bengaluru"),
+        Event(event_name="Chennai Event", start_date="2026-12-18", mode="on-site", venue="VIT Chennai", region="not stated"),
+        Event(event_name="Online Only", start_date="2026-12-18", mode="online", venue="Online", region="not stated"),
+    ]
+
+    blr = [e.event_name for e in filter_events(events, build_request(region="Bangalore"), today=today)]
+    assert blr == ["BLR Event"]
+
+    chennai = [e.event_name for e in filter_events(events, build_request(region="Chennai"), today=today)]
+    assert chennai == ["Chennai Event"]
+

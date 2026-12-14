@@ -41,19 +41,40 @@ def _parse_iso_date_only(value: str) -> date | None:
         return None
 
 
+def _matches_region(ev: Event, raw_region: str | None) -> bool:
+    if not raw_region or not raw_region.strip():
+        return True
+    query = raw_region.strip().lower()
+    aliases = {query}
+    if query == "bangalore":
+        aliases.add("bengaluru")
+    elif query == "bengaluru":
+        aliases.add("bangalore")
+    haystack = " ".join(
+        val.lower()
+        for val in (ev.region, ev.venue)
+        if val and val.strip().lower() != "not stated"
+    )
+    if not haystack:
+        return False
+    return any(alias in haystack for alias in aliases)
+
+
 def filter_events(
     events: list[Event],
     request: RadarRequest,
     *,
     today: date | None = None,
 ) -> list[Event]:
-    """Filter normalised events by IST time window and requested mode."""
+    """Filter normalised events by IST time window, mode, and optional region."""
     ref_today = today or datetime.now(IST).date()
     cutoff = ref_today + timedelta(days=request.time_window_days)
     kept: list[Event] = []
 
     for ev in events:
         if request.mode != "any" and ev.mode != request.mode:
+            continue
+        if not _matches_region(ev, request.region):
             continue
 
         start_d = _parse_iso_date_only(ev.start_date)
