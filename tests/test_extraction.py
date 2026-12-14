@@ -6,6 +6,7 @@ import json
 
 from radar.extraction import (
     ListingCard,
+    extract_source,
     parse_agent_cards,
     parse_devfolio_detail_page,
     parse_devfolio_listing,
@@ -14,6 +15,7 @@ from radar.extraction import (
     plain_failure_reason,
 )
 from radar.input_profile import BASE_DIR
+from radar.models import SourceConfig
 from radar.tinyfish_client import TinyFishClient
 
 
@@ -28,6 +30,22 @@ def test_plain_failure_reason_exact_mappings() -> None:
     assert plain_failure_reason("proxy_error") == "network or proxy error"
     assert plain_failure_reason("429") == "rate limited"
     assert plain_failure_reason("empty_agent_result") == "agent finished but found no events"
+    assert plain_failure_reason("no_events_found") == "page loaded but no events were found"
+    assert plain_failure_reason("invalid_url") == "invalid URL"
+    assert plain_failure_reason("content_too_large") == "page was too large to fetch"
+
+
+def test_fetch_listing_with_no_events_uses_no_events_found() -> None:
+    class _EmptyFetchClient:
+        def fetch(self, urls, **kwargs):
+            return {"results": [{"url": urls[0], "text": "Plain header with no event links"}], "errors": []}, "2026-12-14T14:00:00+05:30"
+
+    src = SourceConfig(name="plain", url="https://example.com/events", listing="fetch")
+    events, failed = extract_source(_EmptyFetchClient(), source=src, settings={"max_cards": 10})
+    assert events == []
+    assert failed is not None
+    assert failed.code == "no_events_found"
+    assert failed.reason == "page loaded but no events were found"
 
 
 def test_agent_result_validator_rejects_failures_and_accepts_named_event() -> None:

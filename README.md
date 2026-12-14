@@ -18,6 +18,10 @@ Live hackathon and tech-event finder for VIT students using only the official Ti
 - `radar/pipeline.py`: concurrent source runner (max 3 workers, staggered starts, per-source timeouts, failure isolation) writing combined `output/events.json`.
 - `radar/cli.py`: `python -m radar.cli` with Addendum flags and cost summary (`peak_concurrency` included).
 
+### Step 5 (Normalisation & De-duplication)
+- `radar/normalisation.py`: converts dates to ISO-8601 IST (`Asia/Kolkata`, keeping date-only when no time exists), normalises `mode` (`online`/`hybrid`/`on-site`), classifies `type`, and de-duplicates with `rapidfuzz` (preserving all `sources` links, picking authoritative URLs, refusing edition/year mismatches, and reporting near-misses).
+- `tests/test_normalisation.py`: unit + real-data idempotence tests.
+
 ## Setup (Windows PowerShell)
 
 ```powershell

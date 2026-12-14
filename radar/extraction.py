@@ -42,6 +42,9 @@ _FAILURE_MESSAGES: dict[str, str] = {
     "proxy_error": "network or proxy error",
     "429": "rate limited",
     "empty_agent_result": "agent finished but found no events",
+    "no_events_found": "page loaded but no events were found",
+    "invalid_url": "invalid URL",
+    "content_too_large": "page was too large to fetch",
     "INSUFFICIENT_CREDITS": "wallet balance too low",
 }
 
@@ -623,10 +626,11 @@ def extract_source(
             code=exc.code,
         )
     except (ValueError, OSError, json.JSONDecodeError) as exc:
+        code = "no_events_found" if source.listing == "fetch" else "empty_agent_result"
         return [], FailedSource(
             name=source.name,
-            reason=plain_failure_reason("empty_agent_result", str(exc)),
-            code="empty_agent_result",
+            reason=plain_failure_reason(code, str(exc)),
+            code=code,
         )
 
     dedup_cards: list[ListingCard] = []
@@ -642,10 +646,11 @@ def extract_source(
             break
 
     if not dedup_cards:
+        code = "no_events_found" if source.listing == "fetch" else "empty_agent_result"
         return [], FailedSource(
             name=source.name,
-            reason=plain_failure_reason("empty_agent_result"),
-            code="empty_agent_result",
+            reason=plain_failure_reason(code),
+            code=code,
         )
 
     # 2. Detail Step (batched Fetch up to 10 URLs/call)

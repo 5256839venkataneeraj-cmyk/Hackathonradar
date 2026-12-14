@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +14,54 @@ from radar.discovery import discover_luma_listing
 from radar.extraction import extract_source, plain_failure_reason
 from radar.input_profile import BASE_DIR, load_settings, resolve_requested_sources
 from radar.models import CostSummary, Event, EventsOutput, FailedSource, RadarRequest, SourceConfig
+from radar.normalisation import IST, normalise_and_dedup
 from radar.tinyfish_client import TinyFishClient, TinyFishClientError
+
+
+def _parse_iso_date_only(value: str) -> date | None:
+    if not value or value == "not stated":
+        return None
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})", value)
+    if not m:
+        return None
+    try:
+        return date.fromisoformat(m.group(1))
+    except ValueError:
+        return None
+
+
+def filter_events(
+    events: list[Event],
+    request: RadarRequest,
+    *,
+    today: date | None = None,
+) -> list[Event]:
+    """Filter normalised events by IST time window and requested mode."""
+    ref_today = today or datetime.now(IST).date()
+    cutoff = ref_today + timedelta(days=request.time_window_days)
+    kept: list[Event] = []
+
+    for ev in events:
+        if request.mode != "any" and ev.mode != request.mode:
+            continue
+
+        start_d = _parse_iso_date_only(ev.start_date)
+        end_d = _parse_iso_date_only(ev.end_date)
+
+        if start_d is None and end_d is None:
+            kept.append(ev)
+            continue
+
+        effective_end = end_d if end_d is not None else start_d
+        if effective_end is not None and effective_end < ref_today:
+            continue
+
+        if start_d is not None and start_d > cutoff:
+            continue
+
+        kept.append(ev)
+
+    return kept
 
 
 def _run_one_source(
@@ -133,6 +182,31 @@ def run_pipeline(
                 failed_sources.append(
                     FailedSource(name=name, reason=str(exc), code="unexpected_error")
                 )
+
+    norm_report = normalise_and_dedup(all_events)
+    all_events = filter_events(norm_report.events, request)
+
+    notes.append(
+        f"Normalisation: events before={norm_report.events_before}, "
+        f"merged pairs={norm_report.merged_pairs}, events after={norm_report.events_after}, "
+        f"after window/mode filter={len(all_events)}"
+    )
+    notes.append(f"lost links: {norm_report.lost_links}")
+    if norm_report.merges:
+        for idx, m in enumerate(norm_report.merges[:3], start=1):
+            notes.append(
+                f"Merge #{idx} (score={m.score}): '{m.before_a['event_name']}' + "
+                f"'{m.before_b['event_name']}' -> '{m.after['event_name']}' "
+                f"(sources={len(m.after['sources'])})"
+            )
+    else:
+        notes.append("Real merges: 0 (no cross-platform duplicates in current set).")
+
+    if norm_report.near_misses:
+        for nm in norm_report.near_misses[:10]:
+            notes.append(
+                f"Near-miss refused ({nm.score}): '{nm.event_a}' vs '{nm.event_b}' [{nm.reason}]"
+            )
 
     explanation: str | None = None
     if len(all_events) == 0:
