@@ -1,23 +1,32 @@
-"""Concurrent pipeline orchestration with staggered starts and per-source failure isolation."""
+"""Concurrent pipeline orchestration with staggered starts, global deadline, and callbacks."""
 
 from __future__ import annotations
 
 import json
+import random
 import re
 import time
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from radar.discovery import discover_luma_listing
 from radar.eligibility_ranking import evaluate_and_rank
+from radar.export import export_all
 from radar.extraction import extract_source, plain_failure_reason
 from radar.input_profile import BASE_DIR, load_settings, resolve_requested_sources
 from radar.models import CostSummary, Event, EventsOutput, FailedSource, RadarRequest, SourceConfig
 from radar.normalisation import IST, normalise_and_dedup
 from radar.tinyfish_client import TinyFishClient, TinyFishClientError
-from radar.verification import VerificationRow, verify_events
+from radar.verification import verify_events
+
+StatusCallback = Callable[[dict[str, str]], None]
+
+
+def _emit_status(callback: StatusCallback | None, source: str, state: str, detail: str) -> None:
+    if callback is not None:
+        callback({"source": source, "state": state, "detail": detail})
 
 
 def _parse_iso_date_only(value: str) -> date | None:
@@ -71,11 +80,14 @@ def _run_one_source(
     source: SourceConfig,
     stagger_index: int,
     settings: dict[str, Any],
+    status_callback: StatusCallback | None = None,
 ) -> tuple[str, list[Event], FailedSource | None, str | None]:
     """Run discovery (if applicable) and extraction for a single source with staggered start."""
     stagger = float(settings.get("stagger_seconds", 1.5))
     if stagger_index > 0 and stagger > 0:
         time.sleep(stagger_index * stagger)
+
+    _emit_status(status_callback, source.name, "scanning", f"scanning {source.url}")
 
     listing_url = source.url
     note: str | None = None
@@ -95,11 +107,16 @@ def _run_one_source(
                     f"differs from config/sources.json ({disc['configured_url']}); kept config URL."
                 )
         except TinyFishClientError as exc:
-            return source.name, [], FailedSource(
-                name=source.name,
-                reason=plain_failure_reason(exc.code, str(exc)),
-                code=exc.code,
-            ), None
+            return (
+                source.name,
+                [],
+                FailedSource(
+                    name=source.name,
+                    reason=plain_failure_reason(exc.code, str(exc)),
+                    code=exc.code,
+                ),
+                None,
+            )
 
     events, failed = extract_source(
         client,
@@ -115,24 +132,30 @@ def run_pipeline(
     *,
     fresh: bool = False,
     output_path: Path | None = None,
+    status_callback: StatusCallback | None = None,
 ) -> tuple[EventsOutput, CostSummary, list[str]]:
-    """Run requested sources concurrently (max 3), isolate failures, and write output/events.json."""
+    """Run full pipeline (extract -> normalise -> filter -> verify -> rank -> export)."""
     settings = load_settings()
     target_sources = resolve_requested_sources(request)
     notes: list[str] = []
+    out_file = output_path or (BASE_DIR / "output" / "events.json")
+    deadline_seconds = float(settings.get("run_deadline_seconds", 240))
+    deadline_at = time.monotonic() + deadline_seconds
+
+    for source_name in target_sources:
+        _emit_status(status_callback, source_name, "waiting", "queued")
 
     try:
         client = TinyFishClient(use_cache=True, fresh=fresh, settings=settings)
-        # Check wallet once at startup if any requested source uses Agent (or to detect 401/404)
         client.check_wallet()
         if client.legacy_wallet_notice:
             notes.append(client.legacy_wallet_notice)
     except TinyFishClientError as exc:
         if exc.code != "INSUFFICIENT_CREDITS":
-            failed = [
-                FailedSource(name=src, reason=plain_failure_reason(exc.code, str(exc)), code=exc.code)
-                for src in target_sources
-            ]
+            reason = plain_failure_reason(exc.code, str(exc))
+            failed = [FailedSource(name=src, reason=reason, code=exc.code) for src in target_sources]
+            for src in target_sources:
+                _emit_status(status_callback, src, "failed", reason)
             result = EventsOutput(
                 retrieved_at=TinyFishClient.now_ist_iso(),
                 request=request.model_dump(mode="json"),
@@ -140,11 +163,10 @@ def run_pipeline(
                 sources_used=[],
                 failed_sources=failed,
                 events=[],
-                explanation=f"Run stopped before extraction: {exc}",
+                explanation=f"Run stopped before extraction: {reason}",
             )
-            _write_output_file(result, output_path)
+            export_all(result, out_file.parent)
             return result, CostSummary(), notes
-        # If wallet balance is low, Fetch-only sources can still proceed while Agent sources fail cleanly.
         notes.append("Wallet balance too low for Agent calls; Fetch-only sources will still run.")
 
     all_events: list[Event] = []
@@ -153,45 +175,84 @@ def run_pipeline(
     latest_retrieved_at: str | None = None
 
     max_workers = max(1, min(int(settings.get("max_concurrency", 3)), len(target_sources)))
-    default_timeout = float(settings.get("agent_timeout_seconds", 180)) + 30.0
     source_timeouts = settings.get("source_timeouts") or {}
+    default_timeout = float(settings.get("agent_timeout_seconds", 180))
 
-    with ThreadPoolExecutor(max_workers=max_workers) as pool:
-        futures = {
-            source.name: (
-                pool.submit(_run_one_source, client, source, idx, settings),
-                float(source_timeouts.get(source.name, default_timeout)) + idx * float(settings.get("stagger_seconds", 1.5)) + 10.0,
+    pool = ThreadPoolExecutor(max_workers=max_workers)
+    future_to_name: dict[Future[Any], str] = {}
+    future_deadlines: dict[Future[Any], float] = {}
+    try:
+        for idx, source in enumerate(target_sources.values()):
+            fut = pool.submit(_run_one_source, client, source, idx, settings, status_callback)
+            future_to_name[fut] = source.name
+            per_src = float(source_timeouts.get(source.name, default_timeout)) + idx * float(
+                settings.get("stagger_seconds", 1.5)
             )
-            for idx, source in enumerate(target_sources.values())
-        }
+            future_deadlines[fut] = time.monotonic() + per_src + 10.0
 
-        for name, (future, wait_limit) in futures.items():
-            try:
-                _, events, failed, note = future.result(timeout=wait_limit)
-                if note:
-                    notes.append(note)
-                if events:
-                    all_events.extend(events)
-                    sources_used.append(name)
-                    latest_retrieved_at = events[0].retrieved_at
-                if failed is not None:
-                    failed_sources.append(failed)
-            except FutureTimeoutError:
-                failed_sources.append(
-                    FailedSource(name=name, reason=plain_failure_reason("timeout"), code="timeout")
-                )
-            except Exception as exc:
-                failed_sources.append(
-                    FailedSource(name=name, reason=str(exc), code="unexpected_error")
-                )
+        pending = set(future_to_name.keys())
+        while pending:
+            remaining_global = deadline_at - time.monotonic()
+            if remaining_global <= 0:
+                break
+            wait_step = min(remaining_global, 0.5)
+            done, pending = wait(pending, timeout=wait_step, return_when=FIRST_COMPLETED)
+
+            for fut in done:
+                name = future_to_name[fut]
+                try:
+                    _, events, failed, note = fut.result()
+                    if note:
+                        notes.append(note)
+                    if events:
+                        all_events.extend(events)
+                        sources_used.append(name)
+                        latest_retrieved_at = events[0].retrieved_at
+                    if failed is not None:
+                        failed_sources.append(failed)
+                        _emit_status(status_callback, name, "failed", failed.reason)
+                    else:
+                        _emit_status(status_callback, name, "done", f"{len(events)} events")
+                except Exception as exc:
+                    msg = str(exc)
+                    failed_sources.append(FailedSource(name=name, reason=msg, code="unexpected_error"))
+                    _emit_status(status_callback, name, "failed", msg)
+
+            # Check per-source timeouts for still-pending futures
+            now_mono = time.monotonic()
+            for fut in list(pending):
+                if now_mono >= future_deadlines[fut]:
+                    pending.remove(fut)
+                    fut.cancel()
+                    name = future_to_name[fut]
+                    failed_sources.append(
+                        FailedSource(name=name, reason=plain_failure_reason("timeout"), code="timeout")
+                    )
+                    _emit_status(status_callback, name, "failed", plain_failure_reason("timeout"))
+
+        # Any sources still unfinished when global run_deadline_seconds hits are marked timed out
+        for fut in pending:
+            fut.cancel()
+            name = future_to_name[fut]
+            failed_sources.append(FailedSource(name=name, reason="timed out", code="timeout"))
+            _emit_status(status_callback, name, "failed", "timed out")
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
     norm_report = normalise_and_dedup(all_events)
     all_events = filter_events(norm_report.events, request)
-    all_events, ver_rows = verify_events(all_events, client)
+
+    if time.monotonic() < deadline_at and all_events:
+        all_events, ver_rows = verify_events(all_events, client)
+    else:
+        ver_rows = []
+        if all_events:
+            notes.append("Global run_deadline_seconds reached; skipped live verification on partial results.")
+
     all_events, label_counts = evaluate_and_rank(all_events, request)
 
     if ver_rows:
-        sample = ver_rows[:10] if len(ver_rows) <= 10 else __import__("random").sample(ver_rows, 10)
+        sample = ver_rows[:10] if len(ver_rows) <= 10 else random.sample(ver_rows, 10)
         notes.append("=== Verification Sample (10 random events) ===")
         for row in sample:
             notes.append(
@@ -245,13 +306,11 @@ def run_pipeline(
         events=all_events,
         explanation=explanation,
     )
-    _write_output_file(result, output_path)
+    exports = export_all(result, out_file.parent)
+    ics_stats = exports["ics_stats"]
+    notes.append(
+        f"Exports: wrote {exports['csv'].name} ({result.total_events} rows) and "
+        f"{exports['ics'].name} (dated={ics_stats.dated_events}, deadlines={ics_stats.deadline_events}, "
+        f"VEVENTs={ics_stats.total_vevents}, skipped_no_start={ics_stats.skipped_no_start})"
+    )
     return result, client.cost, notes
-
-
-def _write_output_file(result: EventsOutput, output_path: Path | None) -> Path:
-    dest = output_path or (BASE_DIR / "output" / "events.json")
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    payload: dict[str, Any] = result.model_dump(mode="json", exclude_none=True)
-    dest.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-    return dest

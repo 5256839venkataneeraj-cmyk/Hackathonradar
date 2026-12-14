@@ -31,6 +31,14 @@ Live hackathon and tech-event finder for VIT students using only the official Ti
 - `radar/verification.py`: freshly fetches every non-expired `registration_url` in batches of up to 10 using TinyFish's `ttl=0` option (and `bypass_cache=True`), computes `days_left` in IST, and sets `status` (`open`, `closed`, `cancelled`, `unverified`) and `link_verified`.
 - `tests/test_verification.py`: unit tests for all Fetch error codes, closed/sold-out/cancelled/postponed signals, past deadlines, and the `2099-01-01` clock test.
 
+### Step 8 (Exports: CSV, JSON, `.ics`)
+- `radar/export.py`: writes `output/events.json`, `output/events.csv` (UTF-8 BOM, `; `-joined lists), and `output/events.ics` (RFC 5545 compliant by hand with `Asia/Kolkata` `VTIMEZONE`, folded lines, escaped punctuation, all-day + timed entries, deadline entries, and stable SHA-256 UIDs).
+- `tests/test_export.py`: unit tests for CSV BOM/quoting, `.ics` folding/escaping/UID stability, and `VEVENT` counts.
+
+### Step 9 (FastAPI Server)
+- `radar/api.py`: `uvicorn radar.api:app` exposing `GET /health`, `POST /run` (SSE `source_status` + `result`, single-run `409` lock, `422` validation, `run_deadline_seconds` partial-result timeout), `GET /results/latest`, `GET /export/csv`, `/export/json`, `/export/ics`, and CORS from `config/settings.json`.
+- `tests/test_api.py`: FastAPI `TestClient` contract tests (`200`, `404`, `409`, `422`, CORS, SSE streaming, downloads).
+
 ## Setup (Windows PowerShell)
 
 ```powershell

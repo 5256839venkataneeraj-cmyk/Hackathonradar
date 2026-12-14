@@ -5,3 +5,5 @@ tzdata
 pytest
 python-dateutil
 rapidfuzz
+fastapi
+uvicorn
