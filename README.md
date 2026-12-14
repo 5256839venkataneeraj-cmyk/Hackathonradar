@@ -4,13 +4,19 @@ Live hackathon and tech-event finder for VIT students using only the official Ti
 
 ## Current Status
 
-### Step 1 & Step 2 (Aligned with Addendum)
-- Config in `config/settings.json` (limits & timeouts) and `config/sources.json` (Luma listing URL only).
+### Step 1 & Step 2
+- `config/settings.json` (concurrency, staggered starts, per-source timeouts, card caps, CORS origins) and `config/sources.json` (source adapters: `name`, `url`, `listing`, optional `goal`).
 - `radar/models.py` & `radar/input_profile.py`: Addendum request/event/output schemas (`"not stated"` for missing values).
-- `radar/tinyfish_client.py`: wallet balance & step-rate lookup, TinySearch, batched TinyFetch (`<= 10` URLs), TinyFish Agent, SHA-256 disk cache preserving original `retrieved_at`, concurrency cap, and cost counters.
-- `radar/discovery.py` & `radar/extraction.py`: Luma listing discovery + Agent extraction + batched detail Fetch parser.
-- `radar/pipeline.py` & `radar/cli.py`: writes `output/events.json` and prints the cost summary.
-- `scripts/step1_check.py`: Step 1 verification script (wallet, 1 Search, 1 Fetch, 1 Luma Agent call).
+- `radar/tinyfish_client.py`: wallet guard (reads balance and Agent rate dynamically; handles legacy 404), TinySearch, batched TinyFetch (`<= 10` URLs), TinyFish Agent, SHA-256 disk cache preserving original `retrieved_at`, semaphore concurrency cap (`<= 3`), stealth retry once on `bot_blocked`, `runs.list`/`runs.get` timeout recovery check, and cost counters.
+- `scripts/step1_check.py`: Step 1 verification script.
+
+### Step 3 (Luma, Devfolio, and Unstop Adapters)
+- `radar/extraction.py`: unified adapter (`listing` + batched `detail` Fetch + `empty_content` Agent fallback cap) and `plain_failure_reason` mapping.
+  - `luma`: `https://luma.com/discover/bengaluru` (`agent` listing via `goals/luma.txt` + detail `fetch`)
+  - `devfolio`: `https://devfolio.co/hackathons` (`fetch` listing + detail `fetch`, skipping `Past`)
+  - `unstop`: `https://unstop.com/hackathons` (`agent` listing via `goals/unstop.txt` + detail `fetch`)
+- `radar/pipeline.py`: concurrent source runner (max 3 workers, staggered starts, per-source timeouts, failure isolation) writing combined `output/events.json`.
+- `radar/cli.py`: `python -m radar.cli` with Addendum flags and cost summary (`peak_concurrency` included).
 
 ## Setup (Windows PowerShell)
 
@@ -22,32 +28,21 @@ py -3.11 -m venv .venv
 Copy-Item .env.example .env
 ```
 
-If PowerShell blocks `Activate.ps1`:
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
-```
-
-*(Note: If Windows Application Control blocks `.venv\Scripts\pip.exe`, run `.\.venv\Scripts\python.exe -m pip ...` instead. Custom `max_steps` requires joining `https://agent.tinyfish.ai/beta`, so `use_step_cap` in `config/settings.json` is `false` until enabled.)*
-
 Put `TINYFISH_API_KEY=...` in `.env` (never commit `.env`).
 
-## Run Commands
+## Run Commands (Step 3)
 
 ```powershell
-# Confirm .env is ignored by git
-git check-ignore -v .env
-git status
-
-# Run offline unit tests
+# Run unit tests
 python -m pytest -v
 
-# Step 1 smoke check
-python scripts\step1_check.py
+# Run individual sources or all three combined (writes output\events.json)
+python -m radar.cli --sources devfolio
+python -m radar.cli --sources unstop
+python -m radar.cli
 
-# Step 2 Luma end-to-end (writes output\events.json; run twice to verify cache, then with --fresh)
-python -m radar.cli --sources luma
-python -m radar.cli --sources luma
-python -m radar.cli --sources luma --fresh
+# Run a second time to verify 0 agent calls / 0 fetch URLs from disk cache
+python -m radar.cli
 ```
+
+*(Note: Custom `max_steps` is beta-gated at `https://agent.tinyfish.ai/beta`, so `use_step_cap` in `config/settings.json` stays `false` until enabled.)*

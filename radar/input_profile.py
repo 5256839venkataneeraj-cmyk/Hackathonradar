@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from radar.models import Profile, RadarRequest, RequestMode
+from radar.models import Profile, RadarRequest, RequestMode, SourceConfig
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -17,11 +17,25 @@ def load_settings() -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def load_sources() -> dict[str, str]:
-    """Load configured source names and URLs from config/sources.json."""
+def load_sources() -> dict[str, SourceConfig]:
+    """Load configured sources from config/sources.json (name, url, listing, optional goal)."""
     path = BASE_DIR / "config" / "sources.json"
     raw = json.loads(path.read_text(encoding="utf-8"))
-    return {str(k).strip().lower(): str(v).strip() for k, v in raw.items() if str(v).strip()}
+    if isinstance(raw, list):
+        configs = [SourceConfig.model_validate(item) for item in raw]
+        return {cfg.name: cfg for cfg in configs if cfg.url}
+    if isinstance(raw, dict):
+        # Fallback if a dict mapping is passed
+        out: dict[str, SourceConfig] = {}
+        for name, val in raw.items():
+            if isinstance(val, dict):
+                cfg = SourceConfig.model_validate({"name": name, **val})
+            else:
+                cfg = SourceConfig(name=str(name), url=str(val), listing="agent", goal=f"{name}.txt")
+            if cfg.url:
+                out[cfg.name] = cfg
+        return out
+    raise ValueError("config/sources.json must be a JSON array of source objects.")
 
 
 def normalize_mode(raw_mode: str | None) -> RequestMode:
@@ -84,12 +98,12 @@ def build_request(
     )
 
 
-def resolve_requested_sources(request: RadarRequest) -> dict[str, str]:
-    """Return {source_name: url} for the requested sources (all configured if None)."""
+def resolve_requested_sources(request: RadarRequest) -> dict[str, SourceConfig]:
+    """Return {source_name: SourceConfig} for the requested sources (all configured if None)."""
     all_sources = load_sources()
     if request.sources is None:
         return all_sources
-    resolved: dict[str, str] = {}
+    resolved: dict[str, SourceConfig] = {}
     for name in request.sources:
         if name not in all_sources:
             raise ValueError(

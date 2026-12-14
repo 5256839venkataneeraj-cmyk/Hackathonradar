@@ -35,7 +35,9 @@ def test_negative_days_rejected() -> None:
 def test_resolve_requested_sources_defaults_to_all_configured() -> None:
     req = build_request()
     resolved = resolve_requested_sources(req)
-    assert "luma" in resolved
+    assert {"luma", "devfolio", "unstop"}.issubset(set(resolved.keys()))
+    assert resolved["devfolio"].listing == "fetch"
+    assert resolved["unstop"].listing == "agent"
 
 
 def test_event_coerces_blank_strings_to_not_stated() -> None:

@@ -45,7 +45,7 @@ class TinyFishClientError(RuntimeError):
 
 
 class TinyFishClient:
-    """Wrapper around tinyfish SDK with disk cache, wallet-derived rate, concurrency cap, and costs."""
+    """Wrapper around tinyfish SDK with disk cache, wallet guard, concurrency cap, and costs."""
 
     def __init__(
         self,
@@ -69,12 +69,19 @@ class TinyFishClient:
         self.fresh = fresh
         self.cache_dir = self._resolve_cache_dir(cache_dir)
         self.cost = CostSummary()
+
         self._agent_step_rate: float | None = None
+        self._wallet_checked = False
+        self._wallet_data: dict[str, Any] | None = None
+        self._wallet_low_reason: str | None = None
+        self.legacy_wallet_notice: str | None = None
+        self._agent_disabled_402 = False
 
         max_concurrency = int(self.settings.get("max_concurrency", 3))
         self._semaphore = threading.BoundedSemaphore(max_concurrency)
         self._lock = threading.Lock()
         self._active_calls = 0
+        self._fallback_used = 0
 
     @staticmethod
     def _resolve_cache_dir(explicit: Path | None) -> Path:
@@ -145,41 +152,75 @@ class TinyFishClient:
         )
         return retrieved_at
 
+    def reserve_fallback_slot(self) -> bool:
+        """Thread-safely reserve one detail Agent fallback slot up to agent_fallback_cap."""
+        cap = int(self.settings.get("agent_fallback_cap", 2))
+        with self._lock:
+            if self._agent_disabled_402 or self._fallback_used >= cap:
+                return False
+            self._fallback_used += 1
+            return True
+
     def check_wallet(self) -> dict[str, Any]:
         """Call GET /v1/wallet, read the Agent step rate, and handle legacy 404 accounts."""
+        with self._lock:
+            if self._wallet_checked and self._wallet_data is not None:
+                return self._wallet_data
+
         timeout = float(self.settings.get("search_timeout_seconds", 10))
         self._enter_call()
         try:
             wallet = self._sdk(timeout).wallet.get()
             data = self._to_plain(wallet)
+            rate: float | None = None
             for meter in (data.get("rates") or {}).get("meters") or []:
                 if "agent" in str(meter.get("label", "")).lower():
                     try:
-                        self._agent_step_rate = float(meter["unit_amount"])
+                        rate = float(meter["unit_amount"])
                     except (KeyError, TypeError, ValueError):
                         pass
             balance = data.get("available_balance")
             step_cap = int(self.settings.get("step_cap", 10))
-            if balance is not None and self._agent_step_rate is not None:
-                needed = step_cap * self._agent_step_rate
+            low_reason: str | None = None
+            if balance is not None and rate is not None:
+                needed = step_cap * rate
                 if float(balance) < needed:
-                    raise TinyFishClientError(
-                        f"Wallet balance (${balance}) is below estimated step-cap cost (~${needed:.3f}).",
-                        code="INSUFFICIENT_CREDITS",
-                    )
+                    low_reason = "wallet balance too low"
+
+            with self._lock:
+                self._agent_step_rate = rate
+                self._wallet_checked = True
+                self._wallet_data = data
+                self._wallet_low_reason = low_reason
             return data
         except NotFoundError:
-            return {"status": "legacy_account", "code": "FEATURE_NOT_AVAILABLE"}
+            notice = "Wallet returned 404 (legacy account FEATURE_NOT_AVAILABLE); balance guard skipped."
+            data = {"status": "legacy_account", "code": "FEATURE_NOT_AVAILABLE"}
+            with self._lock:
+                self._wallet_checked = True
+                self._wallet_data = data
+                self.legacy_wallet_notice = notice
+            return data
         except AuthenticationError as exc:
             raise TinyFishClientError("key rejected (401)", code="401") from exc
         except PaymentRequiredError as exc:
-            raise TinyFishClientError(f"Insufficient credits (402): {exc}", code="INSUFFICIENT_CREDITS") from exc
+            with self._lock:
+                self._agent_disabled_402 = True
+            raise TinyFishClientError("wallet balance too low", code="INSUFFICIENT_CREDITS") from exc
         except PermissionDeniedError as exc:
             raise TinyFishClientError(f"Access forbidden (403): {exc}", code="403") from exc
         except (APITimeoutError, APIConnectionError, APIStatusError) as exc:
             raise TinyFishClientError(f"Wallet check failed: {exc}", code="wallet_error") from exc
         finally:
             self._exit_call()
+
+    def ensure_wallet_for_agent(self) -> None:
+        """Check wallet balance before an uncached Agent call; skip cleanly on legacy 404."""
+        if self._agent_disabled_402:
+            raise TinyFishClientError("wallet balance too low", code="INSUFFICIENT_CREDITS")
+        self.check_wallet()
+        if self._wallet_low_reason:
+            raise TinyFishClientError(self._wallet_low_reason, code="INSUFFICIENT_CREDITS")
 
     def search(
         self,
@@ -215,7 +256,8 @@ class TinyFishClient:
             except (APITimeoutError, APIConnectionError, RateLimitError, InternalServerError) as exc:
                 if attempt == 0:
                     continue
-                raise TinyFishClientError(f"Search timed out or failed: {exc}", code="timeout") from exc
+                code = "429" if isinstance(exc, RateLimitError) else "timeout"
+                raise TinyFishClientError(f"Search timed out or failed: {exc}", code=code) from exc
             except APIStatusError as exc:
                 if exc.status_code >= 500 and attempt == 0:
                     continue
@@ -283,7 +325,8 @@ class TinyFishClient:
             except (APITimeoutError, APIConnectionError, RateLimitError, InternalServerError) as exc:
                 if attempt == 0:
                     continue
-                raise TinyFishClientError(f"Fetch timed out or failed: {exc}", code="timeout") from exc
+                code = "429" if isinstance(exc, RateLimitError) else "timeout"
+                raise TinyFishClientError(f"Fetch timed out or failed: {exc}", code=code) from exc
             except APIStatusError as exc:
                 if exc.status_code >= 500 and attempt == 0:
                     continue
@@ -294,22 +337,62 @@ class TinyFishClient:
 
     @staticmethod
     def validate_agent_result(result: Any) -> tuple[bool, str]:
-        """Reject empty, all-null, or blocked/captcha Agent payloads even when COMPLETED."""
+        """Validate Agent result: reject empty/null/blocked/captcha; require >= 1 named event when list."""
         if result is None:
             return False, "Agent returned empty result (None)."
         if isinstance(result, (list, dict, str)) and len(result) == 0:
             return False, "Agent returned an empty result."
-        if isinstance(result, dict):
-            if result.get("error"):
-                return False, f"Agent reported blocked/error: {result.get('error')}"
-            if all(v is None for v in result.values()):
-                return False, "Agent returned all-null fields."
 
         lowered = json.dumps(result, ensure_ascii=False, default=str).lower()
         for signal in BLOCKED_SIGNALS:
             if signal in lowered:
-                return False, f"Agent result contains failure signal '{signal}'."
-        return True, "OK"
+                return False, f"Agent result contains blocked/failure signal '{signal}'."
+
+        candidate = result
+        if isinstance(candidate, str):
+            try:
+                candidate = json.loads(candidate.strip())
+            except json.JSONDecodeError:
+                return False, "Agent returned non-JSON text."
+
+        for _ in range(3):
+            if isinstance(candidate, dict):
+                if candidate.get("error"):
+                    return False, f"Agent reported error: {candidate.get('error')}"
+                if all(v is None for v in candidate.values()):
+                    return False, "Agent returned all-null fields."
+                unwrapped = None
+                for key in ("result", "events", "items", "results", "data"):
+                    if key in candidate and isinstance(candidate[key], (list, dict)):
+                        unwrapped = candidate[key]
+                        break
+                if unwrapped is not None:
+                    candidate = unwrapped
+                    continue
+            break
+
+        if isinstance(candidate, list):
+            if len(candidate) == 0:
+                return False, "Agent returned an empty events list."
+            named = [
+                item
+                for item in candidate
+                if isinstance(item, dict)
+                and str(item.get("event_name") or item.get("name") or item.get("title") or "").strip()
+            ]
+            if not named:
+                return False, "Agent list has no events with a name."
+            return True, "OK"
+
+        if isinstance(candidate, dict):
+            has_name = bool(
+                str(candidate.get("event_name") or candidate.get("name") or candidate.get("title") or "").strip()
+            )
+            if not has_name and all(v in (None, "", []) for v in candidate.values()):
+                return False, "Agent returned empty object."
+            return True, "OK"
+
+        return False, "Agent returned an unexpected result format."
 
     def run_agent(
         self,
@@ -322,7 +405,7 @@ class TinyFishClient:
         timeout_seconds: float | None = None,
         cache_tag: str = "agent",
     ) -> tuple[dict[str, Any], str]:
-        """Run TinyFish Agent with disk cache, optional step cap, stealth retry on block, and cost tracking."""
+        """Run TinyFish Agent with disk cache, wallet guard, stealth retry on block, and cost tracking."""
         effective_use_cap = (
             bool(self.settings.get("use_step_cap", False))
             if use_step_cap is None
@@ -340,6 +423,9 @@ class TinyFishClient:
         if cached is not None:
             return cached
 
+        # Wallet guard before every uncached paid Agent call (Addendum & Step 3 Rule 3)
+        self.ensure_wallet_for_agent()
+
         timeout = float(timeout_seconds or self.settings.get("agent_timeout_seconds", 180))
         kwargs: dict[str, Any] = {"url": url, "goal": goal}
         if effective_use_cap:
@@ -349,16 +435,19 @@ class TinyFishClient:
 
         plain = self._execute_agent_with_recovery(kwargs, goal, timeout)
 
-        # Retry once with stealth if blocked and we haven't tried stealth yet (Addendum E)
+        # Retry ONCE with stealth if bot_blocked; never retry anything else blindly
         ok, reason = self.validate_agent_result(plain.get("result"))
         if not ok and browser_profile != "stealth" and "blocked" in reason.lower():
             stealth_kwargs = dict(kwargs)
             stealth_kwargs["browser_profile"] = "stealth"
             plain = self._execute_agent_with_recovery(stealth_kwargs, goal, timeout)
             ok, reason = self.validate_agent_result(plain.get("result"))
+            if not ok:
+                raise TinyFishClientError(reason, code="bot_blocked")
 
         if not ok:
-            raise TinyFishClientError(reason, code="invalid_agent_result")
+            code = "bot_blocked" if "blocked" in reason.lower() else "empty_agent_result"
+            raise TinyFishClientError(reason, code=code)
 
         retrieved_at = self._write_cache(cache_path, plain)
         return plain, retrieved_at
@@ -384,20 +473,22 @@ class TinyFishClient:
                 if resp.status != RunStatus.COMPLETED:
                     raise TinyFishClientError(
                         f"Agent ended with status={resp.status}: {resp.error}",
-                        code=str(resp.status),
+                        code="target_http_error",
                     )
                 return self._to_plain(resp)
             except AuthenticationError as exc:
                 raise TinyFishClientError("key rejected (401)", code="401") from exc
             except PaymentRequiredError as exc:
-                raise TinyFishClientError(f"Insufficient credits (402): {exc}", code="INSUFFICIENT_CREDITS") from exc
+                with self._lock:
+                    self._agent_disabled_402 = True
+                raise TinyFishClientError("wallet balance too low", code="INSUFFICIENT_CREDITS") from exc
             except PermissionDeniedError as exc:
                 msg = str(exc)
                 if "max steps" in msg.lower() or "/beta" in msg.lower():
                     raise TinyFishClientError(
                         "Custom max_steps requires joining https://agent.tinyfish.ai/beta "
                         "(or set use_step_cap=false in config/settings.json).",
-                        code="403_beta_required",
+                        code="403",
                     ) from exc
                 raise TinyFishClientError(f"Access forbidden (403): {exc}", code="403") from exc
             except APITimeoutError as exc:
@@ -408,14 +499,18 @@ class TinyFishClient:
             except (APIConnectionError, RateLimitError, InternalServerError) as exc:
                 if attempt == 0:
                     continue
-                raise TinyFishClientError(f"Agent transient failure: {exc}", code="transient_error") from exc
+                code = "429" if isinstance(exc, RateLimitError) else "proxy_error"
+                raise TinyFishClientError(f"Agent transient failure: {exc}", code=code) from exc
             except APIStatusError as exc:
                 if exc.status_code >= 500 and attempt == 0:
                     continue
-                raise TinyFishClientError(f"Agent failed ({exc.status_code}): {exc}", code=str(exc.status_code)) from exc
+                raise TinyFishClientError(
+                    f"Agent failed ({exc.status_code}): {exc}",
+                    code="429" if exc.status_code == 429 else "target_http_error",
+                ) from exc
             finally:
                 self._exit_call()
-        raise TinyFishClientError("Agent failed.", code="agent_failed")
+        raise TinyFishClientError("Agent failed.", code="target_http_error")
 
     def _check_recent_run(self, goal: str, timeout: float) -> dict[str, Any] | None:
         """Check runs.list + runs.get before failing on a client-side Agent timeout."""

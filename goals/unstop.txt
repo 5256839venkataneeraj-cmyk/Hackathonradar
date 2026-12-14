@@ -1,0 +1,12 @@
+1. Wait for the Unstop hackathons listing page to finish loading completely.
+2. If any cookie consent banner, notification prompt, or sign-in popup appears, close or dismiss it first using its close or accept button. Never click Sign In, Login, Register, Apply, or Subscribe.
+3. If the page shows a CAPTCHA, access-denied screen, or mandatory login wall blocking the hackathon list, stop immediately and return:
+   {"error": "blocked"}
+4. Look at the hackathon cards in the main listing area (each card shows a hackathon title, host or college name, registration timeline or days left, mode, and links to /hackathons/...). Scroll down at most 2 times if needed, and stop once you have collected up to 10 open or upcoming hackathons.
+5. Do not click into individual hackathon detail pages; read only the listing cards.
+6. Return ONLY a JSON array of objects, with no extra markdown or commentary. Each object must have these exact keys:
+   - "event_name": string (exact title shown on the card, or "not stated")
+   - "date_text": string (dates, days left, or registration deadline text shown on the card, or "not stated")
+   - "location_text": string (Online, Offline, city, or "not stated")
+   - "organiser": string (host or college name shown on the card, or "not stated")
+   - "event_url": string (full https://unstop.com/... URL to the hackathon page)

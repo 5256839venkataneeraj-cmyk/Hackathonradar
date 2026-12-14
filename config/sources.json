@@ -1,3 +1,19 @@
-{
-  "luma": "https://luma.com/discover/bengaluru"
-}
+[
+  {
+    "name": "luma",
+    "url": "https://luma.com/discover/bengaluru",
+    "listing": "agent",
+    "goal": "luma.txt"
+  },
+  {
+    "name": "devfolio",
+    "url": "https://devfolio.co/hackathons",
+    "listing": "fetch"
+  },
+  {
+    "name": "unstop",
+    "url": "https://unstop.com/hackathons",
+    "listing": "agent",
+    "goal": "unstop.txt"
+  }
+]

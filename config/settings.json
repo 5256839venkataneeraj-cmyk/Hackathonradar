@@ -1,10 +1,13 @@
 {
   "max_concurrency": 3,
+  "stagger_seconds": 1.5,
   "search_timeout_seconds": 10,
   "fetch_timeout_seconds": 150,
   "agent_timeout_seconds": 180,
   "source_timeouts": {
-    "luma": 180
+    "luma": 180,
+    "devfolio": 150,
+    "unstop": 180
   },
   "step_cap": 10,
   "use_step_cap": false,

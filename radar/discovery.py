@@ -1,4 +1,4 @@
-"""Step 2 discovery: use TinySearch + TinyFetch to confirm Luma India tech listing URL."""
+"""Discovery module: confirm listing URLs via TinySearch + TinyFetch without altering config."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def discover_luma_listing(
     timeout_seconds: float | None = None,
 ) -> dict[str, Any]:
     """Confirm Luma listing URL via Search + Fetch without silently modifying config/sources.json."""
-    config_url = configured_url or load_sources()["luma"]
+    config_url = configured_url or load_sources()["luma"].url
     search_data, search_ts = client.search(
         LUMA_SEARCH_QUERY,
         location="IN",
@@ -54,7 +54,6 @@ def discover_luma_listing(
         discovered_candidates and discovered_candidates[0].rstrip("/") != config_url.rstrip("/")
     )
 
-    # Always keep configured URL; verify it loads via free Fetch (without overwriting config)
     check_urls = [config_url] + [u for u in discovered_candidates if u != config_url][:2]
     confirmed_url = config_url
     fetch_ts = search_ts
@@ -71,7 +70,6 @@ def discover_luma_listing(
                 confirmed_url = final_url
                 break
     except TinyFishClientError:
-        # Let extraction report source failure if configured listing fails under timeout/block
         pass
 
     return {

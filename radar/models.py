@@ -1,4 +1,4 @@
-"""Shared Pydantic models matching Addendum F, G, and H."""
+"""Shared Pydantic models matching Addendum F, G, H, and Step 3 source adapter config."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ EventType = Literal["hackathon", "workshop", "conference", "competition", "other
 EligibilityLabel = Literal["eligible", "likely eligible", "not eligible", "unclear"]
 EventStatus = Literal["open", "closed", "cancelled", "postponed", "unverified"]
 RequestMode = Literal["any", "online", "hybrid", "on-site"]
+ListingMethod = Literal["fetch", "agent"]
 
 _STRING_EVENT_FIELDS = (
     "event_name",
@@ -30,6 +31,23 @@ _STRING_EVENT_FIELDS = (
     "retrieved_at",
     "rank_reason",
 )
+
+
+class SourceConfig(BaseModel):
+    """Single source entry from config/sources.json."""
+
+    name: str
+    url: str
+    listing: ListingMethod
+    goal: str | None = None
+
+    @model_validator(mode="after")
+    def _validate_goal_when_agent(self) -> SourceConfig:
+        self.name = self.name.strip().lower()
+        self.url = self.url.strip()
+        if self.listing == "agent" and (not self.goal or not self.goal.strip()):
+            raise ValueError(f"Source '{self.name}' uses listing='agent' and must define 'goal'.")
+        return self
 
 
 class Profile(BaseModel):
