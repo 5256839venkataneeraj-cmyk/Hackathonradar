@@ -11,11 +11,13 @@ from pathlib import Path
 from typing import Any
 
 from radar.discovery import discover_luma_listing
+from radar.eligibility_ranking import evaluate_and_rank
 from radar.extraction import extract_source, plain_failure_reason
 from radar.input_profile import BASE_DIR, load_settings, resolve_requested_sources
 from radar.models import CostSummary, Event, EventsOutput, FailedSource, RadarRequest, SourceConfig
 from radar.normalisation import IST, normalise_and_dedup
 from radar.tinyfish_client import TinyFishClient, TinyFishClientError
+from radar.verification import VerificationRow, verify_events
 
 
 def _parse_iso_date_only(value: str) -> date | None:
@@ -185,11 +187,28 @@ def run_pipeline(
 
     norm_report = normalise_and_dedup(all_events)
     all_events = filter_events(norm_report.events, request)
+    all_events, ver_rows = verify_events(all_events, client)
+    all_events, label_counts = evaluate_and_rank(all_events, request)
+
+    if ver_rows:
+        sample = ver_rows[:10] if len(ver_rows) <= 10 else __import__("random").sample(ver_rows, 10)
+        notes.append("=== Verification Sample (10 random events) ===")
+        for row in sample:
+            notes.append(
+                f"  - {row.event_name} | status={row.status} | link_verified={row.link_verified} | {row.reason}"
+            )
 
     notes.append(
         f"Normalisation: events before={norm_report.events_before}, "
         f"merged pairs={norm_report.merged_pairs}, events after={norm_report.events_after}, "
         f"after window/mode filter={len(all_events)}"
+    )
+    notes.append(
+        "Eligibility counts: "
+        f"eligible={label_counts['eligible']}, "
+        f"likely eligible={label_counts['likely eligible']}, "
+        f"not eligible={label_counts['not eligible']}, "
+        f"unclear={label_counts['unclear']}"
     )
     notes.append(f"lost links: {norm_report.lost_links}")
     if norm_report.merges:
@@ -218,7 +237,7 @@ def run_pipeline(
         )
 
     result = EventsOutput(
-        retrieved_at=latest_retrieved_at or client.now_ist_iso(),
+        retrieved_at=client.now_ist_iso() if all_events else (latest_retrieved_at or client.now_ist_iso()),
         request=request.model_dump(mode="json"),
         total_events=len(all_events),
         sources_used=sources_used,

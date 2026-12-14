@@ -1,0 +1,111 @@
+{
+  "ai/ml": [
+    "ai",
+    "ml",
+    "ai/ml",
+    "artificial intelligence",
+    "machine learning",
+    "genai",
+    "llm",
+    "agent",
+    "agents",
+    "agentic",
+    "deep learning",
+    "nlp",
+    "physical ai",
+    "robotics",
+    "edge ai",
+    "data science",
+    "computer vision",
+    "voice ai"
+  ],
+  "web": [
+    "web",
+    "web3",
+    "frontend",
+    "backend",
+    "full stack",
+    "fullstack",
+    "react",
+    "next.js",
+    "nextjs",
+    "javascript",
+    "typescript",
+    "html",
+    "css",
+    "api",
+    "software development",
+    "saas",
+    "interface"
+  ],
+  "design": [
+    "design",
+    "ui",
+    "ux",
+    "ui/ux",
+    "figma",
+    "product design",
+    "speculative design",
+    "interface",
+    "creative",
+    "prototype",
+    "prototyping"
+  ],
+  "blockchain": [
+    "blockchain",
+    "web3",
+    "crypto",
+    "solidity",
+    "ethereum",
+    "defi",
+    "smart contract"
+  ],
+  "cloud": [
+    "cloud",
+    "aws",
+    "gcp",
+    "azure",
+    "kubernetes",
+    "docker",
+    "devops",
+    "serverless"
+  ],
+  "fintech": [
+    "fintech",
+    "finance",
+    "payments",
+    "banking"
+  ],
+  "healthtech": [
+    "healthtech",
+    "health",
+    "healthcare",
+    "medtech",
+    "longevity",
+    "biotech"
+  ],
+  "hardware": [
+    "hardware",
+    "iot",
+    "embedded",
+    "robotics",
+    "drone",
+    "uav",
+    "firmware",
+    "sensor"
+  ],
+  "cybersecurity": [
+    "cybersecurity",
+    "security",
+    "ctf",
+    "infosec",
+    "privacy"
+  ],
+  "open source": [
+    "open source",
+    "open-source",
+    "oss",
+    "github",
+    "winter of code"
+  ]
+}

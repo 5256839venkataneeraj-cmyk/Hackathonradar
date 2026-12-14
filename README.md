@@ -22,6 +22,15 @@ Live hackathon and tech-event finder for VIT students using only the official Ti
 - `radar/normalisation.py`: converts dates to ISO-8601 IST (`Asia/Kolkata`, keeping date-only when no time exists), normalises `mode` (`online`/`hybrid`/`on-site`), classifies `type`, and de-duplicates with `rapidfuzz` (preserving all `sources` links, picking authoritative URLs, refusing edition/year mismatches, and reporting near-misses).
 - `tests/test_normalisation.py`: unit + real-data idempotence tests.
 
+### Step 6 (Eligibility & Ranking)
+- `config/interests.json`: tag-to-keyword synonym map used for transparent rule-based matching.
+- `radar/eligibility_ranking.py`: rule-based eligibility labelling (`eligible`, `likely eligible`, `not eligible`, `unclear` with one-sentence reasons) and 0–100 scoring (`interest` 50 + `urgency` 30 + `prize` 20, sorting `not eligible` last).
+- `tests/test_eligibility_ranking.py`: exact eligibility cases, profile-dependent ranking, and determinism checks.
+
+### Step 7 (Verification, `days_left`, & Status)
+- `radar/verification.py`: freshly fetches every non-expired `registration_url` in batches of up to 10 using TinyFish's `ttl=0` option (and `bypass_cache=True`), computes `days_left` in IST, and sets `status` (`open`, `closed`, `cancelled`, `unverified`) and `link_verified`.
+- `tests/test_verification.py`: unit tests for all Fetch error codes, closed/sold-out/cancelled/postponed signals, past deadlines, and the `2099-01-01` clock test.
+
 ## Setup (Windows PowerShell)
 
 ```powershell

@@ -43,6 +43,13 @@ def main(argv: list[str] | None = None) -> int:
         print(note)
 
     print(f"Wrote output/events.json ({result.total_events} events, retrieved_at={result.retrieved_at})")
+    if result.events:
+        print("\n=== Top 5 Events ===")
+        for idx, ev in enumerate(result.events[:5], start=1):
+            print(
+                f"{idx}. {ev.event_name} [score={ev.match_score}, {ev.eligibility_label}] "
+                f"- {ev.rank_reason}"
+            )
     if result.failed_sources:
         print("Failed sources:")
         for fs in result.failed_sources:
