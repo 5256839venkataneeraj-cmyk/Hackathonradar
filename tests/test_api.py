@@ -101,3 +101,19 @@ def test_post_run_streams_sse_and_serves_exports(tmp_path: Path, monkeypatch) ->
     assert "events.csv" in csv_resp.headers.get("content-disposition", "")
     assert client.get("/export/json").status_code == 200
     assert client.get("/export/ics").status_code == 200
+
+
+def test_cors_origins_env_and_output_dir_fallback(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("CORS_ORIGINS", "https://radar.example.com, https://app.example.com")
+    assert api_module._get_cors_origins() == ["https://radar.example.com", "https://app.example.com"]
+
+    custom_out = tmp_path / "custom_out"
+    monkeypatch.setenv("OUTPUT_DIR", str(custom_out))
+    assert api_module._output_dir() == custom_out
+    assert custom_out.exists()
+
+    monkeypatch.delenv("OUTPUT_DIR", raising=False)
+    monkeypatch.setattr(Path, "mkdir", lambda self, *a, **kw: (_ for _ in ()).throw(OSError("read-only")) if "hackathon-radar-output" not in str(self) else None)
+    fallback = api_module._output_dir()
+    assert "hackathon-radar-output" in str(fallback)
+

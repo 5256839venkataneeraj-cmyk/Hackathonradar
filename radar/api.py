@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import queue
+import tempfile
 import threading
 from pathlib import Path
 from typing import Any, Iterator
@@ -25,6 +27,11 @@ _DEFAULT_CORS = [
 
 
 def _get_cors_origins() -> list[str]:
+    env_origins = os.getenv("CORS_ORIGINS", "").strip()
+    if env_origins:
+        parsed = [o.strip() for o in env_origins.split(",") if o.strip()]
+        if parsed:
+            return parsed
     try:
         settings = load_settings()
         origins = settings.get("cors_origins") or _DEFAULT_CORS
@@ -34,7 +41,15 @@ def _get_cors_origins() -> list[str]:
 
 
 def _output_dir() -> Path:
-    return BASE_DIR / "output"
+    configured = os.getenv("OUTPUT_DIR", "").strip()
+    target = Path(configured) if configured else (BASE_DIR / "output")
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+        return target
+    except OSError:
+        fallback = Path(tempfile.gettempdir()) / "hackathon-radar-output"
+        fallback.mkdir(parents=True, exist_ok=True)
+        return fallback
 
 
 _run_lock = threading.Lock()

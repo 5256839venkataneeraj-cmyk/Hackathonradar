@@ -42,6 +42,11 @@ Live hackathon and tech-event finder for VIT students using only the official Ti
 ### Frontend UI (Stitch)
 - `frontend/index.html`: Single-page UI built from the Stitch design system (`stitch/DESIGN.md`, `stitch/tokens.json`, `stitch/components/`, `stitch/hackathon-radar.html`), wired to `GET /results/latest`, `POST /run` (live SSE source progress + ranked event cards), and `/export/{csv,json,ics}`.
 
+### Step 10 (Acceptance, Smoke Test, & Vercel Compatibility)
+- `scripts/smoke_live.py`: runs one configured source (`devfolio` by default) end-to-end live through `run_pipeline` and prints real TinyFish results + cost counters.
+- `scripts/check_acceptance.py`: verifies all `RULES.md` §17 acceptance criteria (event volume & sources, 10-link consistency, two-profile ranking difference, eligibility/expiry checks, no hardcoded events).
+- `radar/api.py`: reads `CORS_ORIGINS` env var (falling back to `config/settings.json`) and supports `OUTPUT_DIR` with `/tmp` fallback on read-only filesystems.
+
 ## Setup (Windows PowerShell)
 
 ```powershell
@@ -70,6 +75,23 @@ python -m radar.cli
 
 # Run the web app (FastAPI + Stitch UI at http://127.0.0.1:8000/)
 python -m uvicorn radar.api:app --reload
+
+# Step 10: Run live single-source smoke check and acceptance suite
+python scripts/smoke_live.py --source devfolio
+python scripts/check_acceptance.py
 ```
 
 *(Note: Custom `max_steps` is beta-gated at `https://agent.tinyfish.ai/beta`, so `use_step_cap` in `config/settings.json` stays `false` until enabled.)*
+
+## Limitations
+
+- **Source coverage:** Currently configured for 3 primary sources (`luma`, `devfolio`, `unstop`) capped at `max_cards=10` per source to keep scan latency and TinyFish Agent credit spend predictable.
+- **Deterministic eligibility scope:** Eligibility is rule-based (no LLM). Pages with missing eligibility text, gender-restricted criteria (not in student profile), or host-approval screening are honestly labelled `"unclear"` with the original quote.
+- **Anti-bot / login walls:** Pages returning `bot_blocked` (even after one stealth retry), `login_required`, or CAPTCHAs are marked `"unverified"` or reported in `failed_sources`—never bypassed.
+- **Serverless / Vercel notes:** `CACHE_DIR` and `OUTPUT_DIR` fall back to the OS temp directory when the project root is read-only, and `run_deadline_seconds` (`240s`) bounds runtime before returning partial results. However, long-running SSE streams on serverless functions remain subject to host execution timeouts and ephemeral `/tmp` storage.
+
+## Demo Notes
+
+1. Start the server (`python -m uvicorn radar.api:app --reload`) and open `http://127.0.0.1:8000/`. Cached results from `output/events.json` load automatically with 0 TinyFish API calls.
+2. Adjust interests (e.g. `AI/ML` for a `1st year` student vs `Web` + `Design` for a `3rd year` student) and click **Scan now** to show live SSE source status (`Waiting` → `Scanning` → `Done`/`Failed`) and updated rankings + `Why this rank` explanations.
+3. Click **Export CSV**, **JSON**, or **Calendar** (`.ics`) to download verified results, or run `python scripts/check_acceptance.py` in the terminal to show all 5 acceptance checks passing.
