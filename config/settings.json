@@ -1,0 +1,20 @@
+{
+  "max_concurrency": 3,
+  "search_timeout_seconds": 10,
+  "fetch_timeout_seconds": 150,
+  "agent_timeout_seconds": 180,
+  "source_timeouts": {
+    "luma": 180
+  },
+  "step_cap": 10,
+  "use_step_cap": false,
+  "max_cards": 10,
+  "agent_fallback_cap": 2,
+  "run_deadline_seconds": 240,
+  "cors_origins": [
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:5173"
+  ]
+}

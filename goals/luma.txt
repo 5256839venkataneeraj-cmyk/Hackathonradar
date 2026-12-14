@@ -1,0 +1,13 @@
+1. Wait for the Luma events listing page to finish loading completely.
+2. If any cookie consent banner, newsletter popup, or location modal appears, close or dismiss it first using its close or accept button.
+3. Never click any Sign In, Login, Register, Apply, RSVP, or Subscribe button.
+4. If the page shows an access denied screen, CAPTCHA, or login wall blocking the event list, stop immediately and return:
+   {"error": "blocked"}
+5. If a "Tech" or "AI" category filter chip or tab is clearly visible near the top of the page, click it once and wait for the filtered list to appear.
+6. Look at the visible event cards on the page (cards showing an event title, date/time, location, and link). Scroll down at most 2 times to reveal more cards, and stop once you have collected up to 10 upcoming tech, AI, software, developer, or hackathon events.
+7. Return ONLY a JSON array of objects, with no extra markdown or commentary. Each object must have these exact keys:
+   - "event_name": string (exact title shown on the card, or "not stated")
+   - "date_text": string (exact date and time text as written on the card, or "not stated")
+   - "location_text": string (city, venue, or Online as written, or "not stated")
+   - "organiser": string (host or organiser name if shown, otherwise "not stated")
+   - "event_url": string (full https URL to the event page)

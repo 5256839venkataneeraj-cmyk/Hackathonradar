@@ -1,0 +1,5 @@
+tinyfish
+python-dotenv
+pydantic
+tzdata
+pytest
